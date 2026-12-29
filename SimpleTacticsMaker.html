@@ -1,0 +1,2679 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SportBoard</title>
+
+<style>
+* { box-sizing: border-box; }
+svg { overflow: visible; }
+.icona-gruppo svg, .mini-icona svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.mini-icona { display:inline-flex; vertical-align:middle; align-items:center; }
+
+
+body {
+  font-family: Arial, sans-serif;
+  text-align: center;
+  background: #f1f3f5;
+  margin: 0;
+  padding: 15px;
+}
+
+h1 { color: #222; }
+
+#campo {
+ width: 96%;
+ max-width: 1100px;
+ aspect-ratio: 25 / 14;
+ margin: 20px auto;
+ position: relative;
+ overflow: hidden;
+ border: 4px solid white;
+ background-size: 100% 100%;
+ background-position: center;
+ background-repeat: no-repeat;
+}
+
+#disegno {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.pallone {
+ position: absolute;
+ width: 40px;
+ height: 40px;
+ background-size: contain;
+ background-position: center;
+ background-repeat: no-repeat;
+ transform: translate(-50%, -50%);
+ cursor: grab;
+ user-select: none;
+ touch-action: none;
+ z-index: 20;
+ font-size: 0;
+}
+
+.giocatore {
+  width: 40px;
+  height: 40px;
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid black;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-weight: bold;
+  font-size: 15px;
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  z-index: 5;
+}
+
+.giocatore:active,
+.pallone:active {
+  cursor: grabbing;
+}
+
+.casa {
+  background: white;
+  color: black;
+}
+
+.avversario {
+  background: #e53935;
+  color: white;
+  border-color: #8b0000;
+}
+
+.giocatore.selezionato {
+  outline: 4px solid #ffeb3b;
+  outline-offset: 2px;
+  z-index: 10;
+}
+
+button, select {
+  padding: 10px;
+  margin: 5px;
+  cursor: pointer;
+}
+
+#strumenti {
+  max-width: 1100px;
+  margin: 15px auto 8px;
+  padding: 10px;
+  background: white;
+  border: 1px solid #dedede;
+  border-radius: 9px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+button, select {
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+  padding: 8px 12px;
+  margin: 2px;
+  border: 1px solid #dedede;
+  border-radius: 5px;
+  background: white;
+  color: #333;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #f0f3f8;
+}
+
+select:focus, button:focus {
+  outline: 2px solid #8ab4f8;
+}
+
+#colori {
+  max-width: 1100px;
+  margin: 0 auto 12px;
+  padding: 10px 14px;
+  background: white;
+  border: 1px solid #dedede;
+  border-radius: 9px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 22px;
+}
+
+.gruppo-colore {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #444;
+}
+
+.gruppo-colore strong {
+  font-weight: 500;
+}
+
+input[type="color"] {
+  width: 30px;
+  height: 28px;
+  padding: 2px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  background: white;
+  cursor: pointer;
+}
+
+#info {
+  min-height: 22px;
+  font-size: 13px;
+  color: #555;
+  font-weight: normal;
+}
+
+.legenda {
+   display: flex;
+   justify-content: center;
+   align-items: center;
+   flex-wrap: wrap;
+   gap: 18px;
+   font-size: 12px;
+   color: #555;
+}
+
+.legenda span {
+   display: inline-flex;
+   align-items: center;
+   gap: 6px;
+}
+
+.pallino {
+   display: inline-block;
+   width: 14px;
+   height: 14px;
+   border: 1px solid #555;
+   border-radius: 50%;
+   vertical-align: middle;
+}
+
+
+#impostazioniFrecce, #pannelloOrdine {
+  max-width: 1100px; margin: 8px auto; padding: 10px 14px;
+  background: white; border: 1px solid #dedede; border-radius: 9px;
+  display: flex; justify-content: center; align-items: center;
+  flex-wrap: wrap; gap: 12px; font-size: 13px;
+}
+#pannelloOrdine { display: block; text-align: left; }
+#pannelloOrdine[hidden] { display: none; }
+#impostazioniFrecce label { display: inline-flex; align-items: center; gap: 5px; }
+#impostazioniFrecce input[type="number"] { width: 58px; padding: 6px; }
+#impostazioniFrecce input[type="color"] { width: 34px; height: 28px; }
+#impostazioniFrecce .opzione-check { gap: 7px; }
+#listaOrdineFrecce { padding-left: 25px; }
+#listaOrdineFrecce li { margin: 7px 0; }
+#listaOrdineFrecce button { padding: 4px 8px; }
+.freccia-schema, .freccia-anteprima {
+  fill: none; stroke-linecap: round; stroke-linejoin: round;
+}
+.freccia-schema { stroke-width: 4; }
+.freccia-anteprima { stroke: #fff; stroke-width: 3; }
+.fantasma-arrivo {
+  position: absolute; transform: translate(-50%, -50%);
+  pointer-events: none; opacity: .28; z-index: 4;
+  border: 2px dashed #222; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: bold;
+}
+#campo.modalita-frecce { cursor: crosshair; }
+
+
+/* INTERFACCIA ORGANIZZATA A GRUPPI */
+.pannello-controlli {
+  width: 96%; max-width: 1100px; margin: 16px auto;
+  display: grid; gap: 9px; text-align: left;
+}
+.selettore-sport {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+  padding: 12px 15px; background: #fff; border: 1px solid #dedede;
+  border-radius: 10px;
+}
+.selettore-sport label { font-weight: 700; color: #333; }
+.selettore-sport .suggerimento { color: #777; font-size: 12px; }
+.gruppo-impostazioni {
+  background: #fff; border: 1px solid #dedede; border-radius: 10px;
+  overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.035);
+}
+.gruppo-impostazioni > summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center;
+  gap: 12px; padding: 13px 15px; min-height: 60px; position: relative;
+}
+.gruppo-impostazioni > summary::-webkit-details-marker { display: none; }
+.gruppo-impostazioni > summary::after {
+  content: "＋"; margin-left: auto; font-size: 21px; color: #687386;
+  transition: transform .18s ease;
+}
+.gruppo-impostazioni[open] > summary::after { content: "−"; }
+.gruppo-impostazioni > summary:hover { background: #f7f9fc; }
+.gruppo-impostazioni > summary strong { display: block; color: #252b35; font-size: 14px; }
+.gruppo-impostazioni > summary small { display: block; margin-top: 3px; color: #7a8492; font-size: 12px; }
+.icona-gruppo {
+  width: 36px; height: 36px; border-radius: 9px; background: #eef2f8;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 18px; flex: 0 0 36px;
+}
+.contenuto-gruppo {
+  border-top: 1px solid #edf0f4; padding: 14px 15px 15px;
+}
+.riga-controlli { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+.riga-controlli button { margin: 0; min-height: 36px; }
+.pulsante-principale { background: #eaf1ff; border-color: #b8cdf7; color: #174a9a; font-weight: 700; }
+.pulsante-pericolo { color: #a52b2b; }
+.nota-gruppo { margin: 10px 0 0; color: #7b8490; font-size: 12px; line-height: 1.45; }
+.sottogruppo { margin-top: 15px; padding-top: 13px; border-top: 1px solid #edf0f4; }
+.sottogruppo > strong, .titolo-sottogruppo > strong { display: block; margin-bottom: 10px; color: #343b46; font-size: 13px; }
+.titolo-sottogruppo { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.titolo-sottogruppo > strong { margin: 0; }
+#impostazioniFrecce {
+  max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0;
+  background: transparent; display: flex; justify-content: flex-start;
+  align-items: flex-end; flex-wrap: wrap; gap: 15px;
+}
+#impostazioniFrecce > strong { display: none; }
+#impostazioniFrecce label { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 5px; color: #5b6573; font-size: 12px; }
+#impostazioniFrecce label.opzione-check { flex-direction: row; align-items: center; align-self: center; }
+#impostazioniFrecce input[type="number"] { width: 75px; padding: 7px; border: 1px solid #d9dee7; border-radius: 6px; }
+#impostazioniFrecce select { min-width: 145px; }
+#impostazioniFrecce input[type="color"] { width: 42px; height: 34px; padding: 2px; border: 1px solid #d9dee7; border-radius: 6px; }
+#pannelloOrdine { display: block; margin-top: 10px; padding: 10px 12px; background: #f7f9fc; border: 1px solid #e6eaf0; border-radius: 8px; }
+#pannelloOrdine[hidden] { display: none; }
+#pannelloOrdine p { color: #707987; font-size: 12px; }
+#listaOrdineFrecce { padding-left: 22px; }
+#listaOrdineFrecce li { margin: 8px 0; font-size: 13px; }
+#listaOrdineFrecce button { padding: 4px 8px; }
+#colori { max-width: none; margin: 0; padding: 0; border: 0; background: transparent; justify-content: flex-start; gap: 20px; }
+#colori .gruppo-colore { font-size: 12px; }
+
+@media(max-width:600px) {
+  .pannello-controlli { width: 100%; }
+  .selettore-sport { align-items: flex-start; }
+  .selettore-sport .suggerimento { flex-basis: 100%; }
+  .gruppo-impostazioni > summary { padding: 11px 12px; }
+  .contenuto-gruppo { padding: 12px; }
+  .riga-controlli button { flex: 1 1 145px; }
+  #impostazioniFrecce { align-items: flex-start; }
+  #impostazioniFrecce label { flex: 1 1 125px; }
+  #impostazioniFrecce label.opzione-check { flex-basis: 100%; }
+  #colori { gap: 14px; }
+  button, select { font-size: 12px; }
+}
+
+.editor-freccia { margin-top:12px; padding:12px; border:1px solid rgba(255,255,255,.25); border-radius:10px; }
+.editor-freccia[hidden] { display:none !important; }
+#disegno { pointer-events:none; z-index:3; }
+#disegno path { pointer-events:stroke; cursor:pointer; }
+.fantasma-arrivo { pointer-events:auto; cursor:crosshair; opacity:.42; border:2px dashed currentColor; z-index:8; }
+
+
+/* UI compatta */
+body { padding:8px; background:#eef1f5; }
+h1 { margin:5px 0 8px; font-size:21px; letter-spacing:-.3px; }
+body > p { margin:0 0 7px; font-size:11px; color:#687386; }
+.pannello-controlli { width:min(96%,980px); margin:7px auto; gap:5px; }
+.selettore-sport { padding:6px 9px; gap:7px; border-radius:7px; }
+.selettore-sport label { font-size:11px; }
+.selettore-sport .suggerimento { font-size:10px; }
+.selettore-sport select { min-width:120px; padding:5px 8px; }
+.gruppo-impostazioni { border-radius:7px; box-shadow:none; }
+.gruppo-impostazioni > summary { min-height:40px; padding:6px 9px; gap:8px; }
+.gruppo-impostazioni > summary strong { font-size:12px; }
+.gruppo-impostazioni > summary small { display:none; }
+.gruppo-impostazioni > summary::after { font-size:16px; }
+.icona-gruppo { width:27px; height:27px; flex-basis:27px; border-radius:6px; }
+.icona-gruppo svg { width:17px; height:17px; }
+.contenuto-gruppo { padding:8px 9px; }
+.riga-controlli { gap:5px; }
+.riga-controlli button, button, select { font-size:11px; padding:5px 8px; min-height:28px; margin:0; border-radius:5px; }
+#impostazioniFrecce { gap:8px; align-items:center; }
+#impostazioniFrecce label { font-size:10px; gap:3px; }
+#impostazioniFrecce label.opzione-check { flex-direction:row; flex:0 1 auto; font-size:10px; }
+#impostazioniFrecce select { min-width:115px; padding:5px 6px; }
+#impostazioniFrecce input[type=number] { width:55px; padding:5px; }
+#impostazioniFrecce input[type=color] { width:29px; height:27px; }
+.sottogruppo { margin-top:8px; padding-top:7px; }
+.sottogruppo > strong, .titolo-sottogruppo > strong { margin-bottom:6px; font-size:11px; }
+.nota-gruppo { display:none; }
+.editor-freccia { margin-top:7px; padding:7px; border-color:#dfe4eb; border-radius:7px; }
+.editor-freccia > strong { font-size:11px; }
+.editor-freccia label { font-size:10px; }
+#pannelloOrdine { margin-top:6px; padding:7px; }
+#pannelloOrdine p { font-size:10px; margin:3px 0; }
+#listaOrdineFrecce li { margin:4px 0; font-size:11px; }
+.numero-ordine-azione { width:54px; padding:4px; margin-left:3px; }
+#colori { gap:10px; }
+#colori .gruppo-colore { font-size:10px; gap:5px; }
+#colori .gruppo-colore strong { font-size:10px; }
+#info { min-height:15px; margin:5px auto; font-size:10px; }
+.legenda { gap:10px; font-size:10px; }
+.pallino { width:10px; height:10px; }
+#campo { width:min(96%,980px); margin:8px auto; border-width:2px; }
+.giocatore { width:32px; height:32px; font-size:12px; }
+.pallone { width:31px; height:31px; }
+#disegno { pointer-events:auto; }
+#disegno path { pointer-events:stroke; }
+@media(max-width:600px) {
+ body { padding:5px; }
+ .pannello-controlli { width:100%; gap:4px; }
+ .gruppo-impostazioni > summary { min-height:37px; }
+ .contenuto-gruppo { padding:7px; }
+ #impostazioniFrecce label { flex:0 1 auto; }
+ #impostazioniFrecce label.opzione-check { flex-basis:100%; }
+ .riga-controlli button { flex:0 1 auto; }
+ #campo { width:100%; }
+}
+
+
+/* Editor frecce essenziale */
+.scelta-freccia { min-width:118px; }
+.scelta-freccia.attiva { background:#eaf1ff; border-color:#9bb8ee; color:#174a9a; font-weight:700; }
+.controllo-tracciato { display:inline-flex; align-items:center; gap:7px; color:#5b6573; font-size:12px; }
+#listaOrdineFrecce { list-style:none; padding:0; margin:8px 0 0; }
+#listaOrdineFrecce li { display:flex; align-items:center; gap:5px; padding:5px 0; border-bottom:1px solid #e8ebf0; }
+#listaOrdineFrecce .descrizione-azione { flex:1; font-size:12px; color:#303846; }
+#listaOrdineFrecce button { min-width:27px; padding:4px 7px; }
+#disegno path.freccia-schema { stroke: var(--colore-freccia, #fff); }
+.fantasma-arrivo { background:rgba(255,255,255,.3); }
+@media(max-width:600px) { .controllo-tracciato { flex-basis:100%; } }
+
+
+/* Layout chiaro: pannelli sempre visibili ai lati del campo */
+.app-layout {
+  width: min(100%, 1500px);
+  margin: 12px auto;
+  display: grid;
+  grid-template-columns: minmax(230px, 1fr) minmax(420px, 2.2fr) minmax(230px, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.pannello-lato { display: grid; gap: 10px; min-width: 0; text-align: left; }
+.app-centro { min-width: 0; text-align: center; }
+.app-centro #campo { width: 100%; max-width: none; margin: 10px auto; }
+.app-centro .legenda { margin: 8px 0; }
+.app-centro #info { font-size: 12px; }
+.app-layout .gruppo-impostazioni { border-radius: 9px; }
+.app-layout .gruppo-impostazioni > summary { cursor: default; }
+.app-layout .gruppo-impostazioni > summary::after { content: ""; display: none; }
+.app-layout .gruppo-impostazioni > summary small { display: block; }
+.app-layout .contenuto-gruppo { display: block; }
+.app-layout .selettore-sport { margin-bottom: 10px; }
+@media (max-width: 1050px) {
+  .app-layout { grid-template-columns: minmax(190px, 1fr) minmax(320px, 1.6fr) minmax(190px, 1fr); gap: 7px; }
+}
+@media (max-width: 760px) {
+  .app-layout { display: flex; flex-direction: column; width: 100%; }
+  .app-centro { order: 0; width: 100%; }
+  .pannello-lato { width: 100%; grid-template-columns: 1fr 1fr; }
+  .app-centro #campo { width: 100%; }
+}
+@media (max-width: 520px) {
+  .pannello-lato { grid-template-columns: 1fr; }
+}
+
+
+#campo.in-presentazione { width:100vw !important; height:100vh !important; max-width:none !important; aspect-ratio:auto !important; margin:0 !important; border:0 !important; background-size:100% 100%; }
+body.modalita-presentazione { padding:0; margin:0; overflow:hidden; background:#101318; }
+body.modalita-presentazione h1, body.modalita-presentazione .pannello-lato, body.modalita-presentazione .legenda, body.modalita-presentazione #info { display:none !important; }
+body.modalita-presentazione .app-layout { display:block !important; width:100vw; height:100vh; margin:0; }
+body.modalita-presentazione .app-centro { width:100vw; height:100vh; padding:0; }
+#barra-presentazione { display:none; position:fixed; z-index:99999; bottom:18px; left:50%; transform:translateX(-50%); gap:10px; align-items:center; padding:10px 14px; background:rgba(20,25,32,.88); color:white; border-radius:12px; font:14px Arial,sans-serif; }
+body.modalita-presentazione #barra-presentazione { display:flex; }
+#barra-presentazione button { padding:9px 14px; margin:0; }
+/* In presentazione: niente frecce, niente posizioni fantasma, niente bersaglio */
+body.modalita-presentazione #disegno,
+body.modalita-presentazione .fantasma-arrivo,
+body.modalita-presentazione .bersaglio-conclusione { display:none !important; }
+
+/* Schema ad albero delle ramificazioni */
+.albero-rami { margin-top:8px; padding:6px; overflow-x:auto; background:#f7f9fc; border:1px solid #e6eaf0; border-radius:8px; }
+#alberoPresentazione {
+  position:fixed; z-index:99998; top:14px; left:14px; max-width:48vw; overflow:auto;
+  padding:8px 10px; background:rgba(255,255,255,.95); border-radius:10px;
+  box-shadow:0 2px 12px rgba(0,0,0,.35); text-align:left;
+}
+#alberoPresentazione .titolo-albero { font:bold 12px Arial,sans-serif; color:#333; margin-bottom:4px; }
+#sceltaRamo {
+  position:fixed; z-index:99998; bottom:84px; left:50%; transform:translateX(-50%);
+  max-width:92vw; padding:12px 16px; background:rgba(20,25,32,.92); color:#fff;
+  border-radius:12px; text-align:center; font:14px Arial,sans-serif;
+}
+#sceltaRamo.bivio { box-shadow:0 0 0 3px #ffeb3b, 0 4px 18px rgba(0,0,0,.5); }
+#sceltaRamo .titolo-scelta { font-weight:bold; margin-bottom:8px; }
+#sceltaRamo .opzioni-scelta { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+#sceltaRamo button { padding:9px 16px; margin:0; font-size:14px; border-radius:8px; }
+#sceltaRamo button.scelto { background:#ffeb3b; color:#222; border-color:#ffeb3b; font-weight:bold; }
+
+/* Linea di fuorigioco (solo calcio) */
+.linea-fuorigioco {
+  position:absolute; top:0; bottom:0; width:3px; left:50%;
+  transform:translateX(-50%); display:none; pointer-events:none; z-index:2;
+}
+.linea-fuorigioco { opacity:.6; } /* il colore è quello della squadra che difende (impostato da JS) */
+#bannerFuorigioco {
+  position:absolute; left:50%; top:12%; transform:translateX(-50%);
+  display:none; pointer-events:none; z-index:30; padding:8px 22px;
+  background:rgba(211,47,47,.92); color:#fff; font-weight:bold; font-size:22px;
+  letter-spacing:1px; border-radius:8px; box-shadow:0 2px 10px rgba(0,0,0,.35);
+}
+
+/* Punto di arrivo della conclusione (solo pallavolo) */
+.bersaglio-conclusione {
+  position:absolute; width:26px; height:26px; transform:translate(-50%,-50%);
+  border:3px solid #ffeb3b; border-radius:50%; background:rgba(255,235,59,.25);
+  pointer-events:none; z-index:6;
+}
+.bersaglio-conclusione::after {
+  content:""; position:absolute; left:50%; top:50%; width:6px; height:6px;
+  margin:-3px 0 0 -3px; border-radius:50%; background:#ffeb3b;
+}
+#campo.scegli-punto { cursor:crosshair; }
+
+/* Riga azione selezionata e controlli per freccia */
+#listaOrdineFrecce li.riga-selezionata { background:#eaf1ff; }
+#listaOrdineFrecce input[type="color"] { width:30px; height:26px; padding:1px; }
+#listaOrdineFrecce .opzione-tratteggio { font-size:11px; display:inline-flex; align-items:center; gap:3px; white-space:nowrap; }
+</style>
+</head>
+
+<body>
+
+<h1>SportBoard</h1>
+
+<style>
+#gestioneLavagne { width:min(96%,980px); margin:8px auto; padding:9px 12px; background:#fff; border:1px solid #dfe3e9; border-radius:8px; display:flex; gap:7px; align-items:center; justify-content:center; flex-wrap:wrap; }
+#gestioneLavagne strong { font-size:12px; margin-right:5px; }
+#gestioneLavagne button { min-height:30px; }
+#nomeLavagna { width:180px; max-width:45vw; padding:6px 8px; border:1px solid #d9dee7; border-radius:5px; }
+#fileLavagna { display:none; }
+</style>
+<div id="gestioneLavagne">
+  <strong>Lavagne</strong>
+  <input id="nomeLavagna" type="text" placeholder="Nome della lavagna" value="La mia lavagna" aria-label="Nome della lavagna">
+  <button type="button" class="pulsante-principale" onclick="esportaLavagna()">↓ Esporta / Salva</button>
+  <button type="button" onclick="document.getElementById('fileLavagna').click()">↑ Importa lavagna</button>
+  <input id="fileLavagna" type="file" accept=".json,application/json" onchange="importaLavagna(event)">
+  <span id="statoLavagna" role="status" aria-live="polite" style="font-size:11px;color:#687386"></span>
+</div>
+
+
+
+<div class="pannello-controlli">
+  <div class="selettore-sport">
+    <label for="sport">Sport</label>
+    <select id="sport" onchange="cambiaSport()">
+      <option value="Calcio">Calcio</option>
+      <option value="Basket">Basket</option>
+      <option value="Pallavolo">Pallavolo</option>
+    </select>
+    
+  </div>
+
+  <details class="gruppo-impostazioni" open>
+    <summary><span class="icona-gruppo" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 5a3 3 0 0 1 0 6m1 3a5 5 0 0 1 3 5v1"/></svg></span><span><strong>Giocatori</strong><small>Aggiungi, elimina e modifica i personaggi</small></span></summary>
+    <div class="contenuto-gruppo">
+      <div class="riga-controlli">
+        <button onclick="aggiungiGiocatore('casa')">＋ Giocatore</button>
+        <button onclick="aggiungiGiocatore('avversario')">＋ Avversario</button>
+        <button onclick="rimuoviGiocatore()">− Elimina</button>
+        <button onclick="cambiaNumero()">N° Numero</button>
+      </div>
+      
+    </div>
+  </details>
+
+  <details class="gruppo-impostazioni" open>
+    <summary><span class="icona-gruppo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20 19 5M10 5h9v9"/></svg></span><span><strong>Frecce</strong><small>Movimenti continui e passaggi tratteggiati</small></span></summary>
+    <div class="contenuto-gruppo">
+      <div class="riga-controlli principale">
+        <button id="btnFrecce" class="pulsante-principale" onclick="attivaDisegnoFrecce()">Disegna frecce</button>
+        <button onclick="cancellaFrecce()" class="pulsante-pericolo">Cancella tutte</button>
+      </div>
+      <div class="sottogruppo">
+        <label class="controllo-colore-frecce">Colore di tutte le frecce (e delle nuove)
+          <input type="color" id="coloreFrecce" value="#ffffff" onchange="cambiaColoreFrecce(this.value)">
+        </label>
+        <p class="nota-gruppo" style="display:block">Per cambiare colore o tratteggio di una singola freccia usa l'elenco qui sotto (o clicca la freccia sul campo).</p>
+      </div>
+      <div class="sottogruppo">
+        <strong>Tipo di freccia</strong>
+        <div class="riga-controlli">
+          <button id="btnMovimento" class="scelta-freccia attiva" onclick="impostaTipoFreccia('movimento')">— Movimento</button>
+          <button id="btnPassaggio" class="scelta-freccia" onclick="impostaTipoFreccia('passaggio')">┄ Passaggio</button>
+          <label class="controllo-tracciato">Tracciato
+            <select id="tipoDisegnoFreccia"><option value="dritta">Dritto</option><option value="libera">A mano libera</option></select>
+          </label>
+        </div>
+        <p class="nota-gruppo">Trascina dal giocatore (o dalla sua posizione trasparente) alla destinazione. Per un passaggio, termina sul giocatore che riceve.</p>
+      </div>
+      <div class="sottogruppo">
+        <div class="titolo-sottogruppo"><strong>Ramificazioni</strong>
+          <span class="riga-controlli">
+            <button onclick="creaRamo()">＋ Nuova ramificazione</button>
+            <button onclick="eliminaRamo()" class="pulsante-pericolo">Elimina ramo</button>
+          </span>
+        </div>
+        <label class="controllo-tracciato" style="margin-top:8px">Ramo in modifica
+          <select id="selRamoAttivo" onchange="cambiaRamoAttivo(this.value)"></select>
+        </label>
+        <div id="alberoRami" class="albero-rami"></div>
+        <p class="nota-gruppo" style="display:block">Una ramificazione parte da un punto dello schema e propone un'alternativa (es. «se il difensore chiude»). Sul campo vedi solo le frecce del ramo selezionato; nella presentazione sceglierai quale ramo seguire.</p>
+      </div>
+      <div class="sottogruppo">
+        <div class="titolo-sottogruppo"><strong>Sequenza delle azioni</strong><button onclick="mostraOrdineFrecce()">Mostra/nascondi elenco</button></div>
+        <div id="pannelloOrdine"><p>Per ogni freccia puoi scegliere ordine, colore e tratteggio. Le frecce con lo stesso numero partono insieme; i numeri più alti partono dopo.</p><ol id="listaOrdineFrecce"></ol></div>
+      </div>
+    </div>
+  </details>
+
+  <details class="gruppo-impostazioni" open>
+    <summary><span class="icona-gruppo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m7 4 13 8-13 8z"/></svg></span><span><strong>Animazione</strong><small>Avvia, interrompi o ripristina lo schema</small></span></summary>
+    <div class="contenuto-gruppo">
+      <div class="riga-controlli">
+        <label class="opzione-check"><input type="checkbox" id="azioneFinale"> Aggiungi conclusione (tiro / attacco)</label>
+      </div>
+      <div class="riga-controlli">
+        <button onclick="avviaAnimazione()" class="pulsante-principale"><span class="mini-icona"><svg viewBox="0 0 24 24"><path d="m7 4 13 8-13 8z"/></svg></span> Avvia</button>
+        <button onclick="fermaAnimazione()"><span class="mini-icona"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12"/></svg></span> Ferma</button>
+        <button onclick="ricominciaAnimazione()"><span class="mini-icona"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7"/></svg></span> Ripeti</button>
+        <button onclick="resetFormazione()">Ripristina</button>
+        <button onclick="centraPallone()">Centra palla</button>
+        <button onclick="entraPresentazione()" class="pulsante-principale">▶ Presentazione</button>
+      </div>
+      
+    </div>
+  </details>
+
+  <details class="gruppo-impostazioni" open>
+    <summary><span class="icona-gruppo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h2a2 2 0 0 0 1-3.7 1.8 1.8 0 0 1 1-3.3h1A4 4 0 0 0 21 10c0-4-4-7-9-7Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="6.5" r="1"/><circle cx="16" cy="8" r="1"/></svg></span><span><strong>Colori delle squadre</strong><small>Personalizza le divise e i singoli personaggi</small></span></summary>
+    <div class="contenuto-gruppo">
+      <div id="colori">
+        <div class="gruppo-colore">
+          <strong>Casa</strong>
+          <input type="color" id="coloreCasa" value="#ffffff" onchange="cambiaColoreSquadra('casa',this.value)">
+        </div>
+        <div class="gruppo-colore">
+          <strong>Avversari</strong>
+          <input type="color" id="coloreAvversario" value="#e53935" onchange="cambiaColoreSquadra('avversario',this.value)">
+        </div>
+        <div class="gruppo-colore">
+          <strong>Giocatore selezionato</strong>
+          <input type="color" id="coloreSingolo" value="#ffffff" onchange="cambiaColoreSingolo(this.value)">
+          <button onclick="ripristinaColoreSingolo()">Reset colore</button>
+        </div>
+      </div>
+      
+    </div>
+  </details>
+</div>
+
+<div class="legenda">
+  <span>
+    <i class="pallino" id="legendaCasa"
+       style="background:white"></i>
+    Squadra tua
+  </span>
+
+  <span>
+    <i class="pallino" id="legendaAvversario"
+       style="background:#e53935"></i>
+    Avversari
+  </span>
+</div>
+
+<p id="info">Seleziona un giocatore o trascina il pallone!</p>
+
+<div id="campo">
+  <svg id="disegno"
+       viewBox="0 0 1000 560"
+       preserveAspectRatio="none">
+  </svg>
+</div>
+
+<div id="alberoPresentazione" style="display:none"></div>
+<div id="sceltaRamo" style="display:none"></div>
+<div id="barra-presentazione"><span id="contatorePresentazione">Passaggio 0/0</span><button onclick="passoPresentazione(-1)">← Indietro</button><button onclick="passoPresentazione(1)">Avanti →</button><button onclick="esciPresentazione()">Esci ✕</button><small>Usa ← / → della tastiera</small></div>
+<script>
+
+const campo = document.getElementById("campo");
+const svg = document.getElementById("disegno");
+
+let selezionato = null;
+let pallone = null;
+
+// Traiettorie e animazione degli schemi
+let modalitaFrecce = false;
+let frecce = [];
+// Ramificazioni: ogni ramo eredita dal ramo padre le azioni con ordine <= fork
+let rami = [{id:"main", nome:"Principale", padre:null, fork:0}];
+let ramoAttivo = "main";
+let frecciaAnteprima = null;
+let tipoAzioneFreccia = "movimento";
+let coloreFrecce = "#ffffff";
+let animazioneId = null;
+let animazioneInCorso = false;
+
+// Giocatore al quale è attaccato il pallone
+let palloneAttaccatoA = null;
+
+// Colori delle squadre
+let coloriSquadre = {
+  casa: "#ffffff",
+  avversario: "#e53935"
+};
+
+let numeri = {
+  casa: 1,
+  avversario: 1
+};
+
+// LIMITI DEL CAMPO DA PALLAVOLO
+// Modificabili se il PNG ha margini differenti.
+
+const limitiPallavolo = {
+  minX: 2,
+  maxX: 98,
+  minY: 3,
+  maxY: 97
+};
+
+// FORMAZIONI
+
+const formazioni = {
+
+  Calcio: [
+    [8,50],
+    [25,15],
+    [27,38],
+    [27,62],
+    [25,85],
+    [48,25],
+    [50,50],
+    [48,75],
+    [76,18],
+    [83,50],
+    [76,82]
+  ],
+
+  Basket: [
+    [24,50],
+    [35,20],
+    [35,80],
+    [44,37],
+    [44,63]
+  ],
+
+  Pallavolo: [
+    [40,20],
+    [40,50],
+    [40,80],
+    [15,20],
+    [15,50],
+    [15,80]
+  ]
+
+};
+
+// DISEGNA CAMPO
+
+function disegnaCampo() {
+
+ svg.innerHTML = "";
+
+ const sport = document.getElementById("sport").value;
+
+ if (sport === "Calcio") disegnaCalcio();
+ if (sport === "Basket") disegnaBasket();
+ if (sport === "Pallavolo") disegnaPallavolo();
+
+}
+
+function disegnaCalcio() {
+ campo.style.backgroundImage =
+ 'url("immagini/campo_calcio.png")';
+}
+
+function disegnaBasket() {
+ campo.style.backgroundImage =
+ 'url("immagini/campo_basket.png")';
+}
+
+function disegnaPallavolo() {
+ campo.style.backgroundImage =
+ 'url("immagini/campo_pallavolo.png")';
+}
+
+// CONVERSIONE POSIZIONI PALLAVOLO
+// Adatta le posizioni all'area effettiva del PNG.
+
+function adattaPosizione(pos) {
+
+ const sport = document.getElementById("sport").value;
+
+ if (sport !== "Pallavolo") {
+   return [...pos];
+ }
+
+ const l = limitiPallavolo;
+
+ return [
+   l.minX + (pos[0] / 100) * (l.maxX - l.minX),
+   l.minY + (pos[1] / 100) * (l.maxY - l.minY)
+ ];
+}
+
+// POSIZIONI AVVERSARI
+
+function posizioniAvversari() {
+
+  return formazioni[
+    document.getElementById("sport").value
+  ].map(pos => [
+    100-pos[0],
+    pos[1]
+  ]);
+
+}
+
+// LIMITI DURANTE IL TRASCINAMENTO
+
+function limitaPosizione(x,y) {
+
+ const sport = document.getElementById("sport").value;
+
+ if (sport === "Pallavolo") {
+   const l = limitiPallavolo;
+
+   x = Math.max(l.minX,Math.min(l.maxX,x));
+   y = Math.max(l.minY,Math.min(l.maxY,y));
+
+ } else {
+   x = Math.max(2,Math.min(98,x));
+   y = Math.max(3,Math.min(97,y));
+ }
+
+ return [x,y];
+}
+
+// AGGIORNA POSIZIONE PALLONE ATTACCATO
+
+function aggiornaPalloneAttaccato() {
+
+  if (!pallone || !palloneAttaccatoA) return;
+
+  const g = palloneAttaccatoA;
+  const rect = campo.getBoundingClientRect();
+
+  const direzione =
+    g.dataset.squadra === "casa" ? 1 : -1;
+
+  const posizioneGiocatore =
+    parseFloat(g.style.left) / 100 * rect.width;
+
+  const posizioneY =
+    parseFloat(g.style.top);
+
+  // Distanza frontale dal centro del giocatore
+  const distanza =
+    g.offsetWidth / 2 +
+    pallone.offsetWidth / 2 + 5;
+
+  let posizioneX =
+    posizioneGiocatore + direzione * distanza;
+
+  // Mantiene il pallone dentro il campo
+  posizioneX = Math.max(
+    pallone.offsetWidth / 2,
+    Math.min(
+      rect.width - pallone.offsetWidth / 2,
+      posizioneX
+    )
+  );
+
+  pallone.style.left =
+    (posizioneX / rect.width * 100) + "%";
+
+  pallone.style.top = posizioneY + "%";
+}
+
+// CERCA GIOCATORE VICINO AL PALLONE
+
+function agganciaPallone() {
+
+  if (!pallone) return;
+
+  const rect = campo.getBoundingClientRect();
+
+  const px =
+    parseFloat(pallone.style.left) / 100 * rect.width;
+
+  const py =
+    parseFloat(pallone.style.top) / 100 * rect.height;
+
+  let giocatoreVicino = null;
+  let distanzaMinima = 65;
+
+  campo.querySelectorAll(".giocatore").forEach(g => {
+
+    const gx =
+      parseFloat(g.style.left) / 100 * rect.width;
+
+    const gy =
+      parseFloat(g.style.top) / 100 * rect.height;
+
+    const distanza = Math.hypot(px-gx,py-gy);
+
+    if (distanza < distanzaMinima) {
+      distanzaMinima = distanza;
+      giocatoreVicino = g;
+    }
+
+  });
+
+  if (giocatoreVicino) {
+
+    palloneAttaccatoA = giocatoreVicino;
+
+    // Posiziona la palla davanti al giocatore
+    aggiornaPalloneAttaccato();
+
+    document.getElementById("info").textContent =
+      ({ Calcio: "", Basket: "", Pallavolo: "" })[
+        document.getElementById("sport").value
+      ] + " Pallone attaccato al giocatore numero " +
+      giocatoreVicino.textContent + "!";
+
+  } else {
+
+    palloneAttaccatoA = null;
+
+    document.getElementById("info").textContent =
+      "Pallone libero!";
+
+  }
+}
+
+
+// TRASCINAMENTO
+
+function rendiTrascinabile(el, callback, tipo) {
+
+  el.addEventListener("pointerdown", function(e) {
+
+    if (modalitaFrecce) {
+      if (tipo === "giocatore") { seleziona(el); iniziaFreccia(e, el); }
+      else if (tipo === "pallone") iniziaFreccia(e, el);
+      return;
+    }
+
+    // Un giocatore coinvolto in una traiettoria non si sposta manualmente:
+    // si modifica la traiettoria oppure si rimuove il collegamento.
+    if (tipo === "giocatore" && frecce.some(f => f.oggetto === el || f.destinatario === el)) {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById("info").textContent =
+        "Giocatore bloccato: è collegato a una freccia. Modifica o elimina prima la freccia.";
+      return;
+    }
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (callback) callback();
+
+    // Trascinando il pallone si sgancia dal giocatore
+    if (tipo === "pallone") {
+      palloneAttaccatoA = null;
+    }
+
+    el.setPointerCapture(e.pointerId);
+
+    el.onpointermove = function(e) {
+
+      const rect = campo.getBoundingClientRect();
+
+      let x = (e.clientX-rect.left)/rect.width*100;
+      let y = (e.clientY-rect.top)/rect.height*100;
+
+      [x,y] = limitaPosizione(x,y);
+
+      if (tipo === "giocatore" && !posizioneGiocatoreLibera(el, x, y)) return;
+
+      el.style.left = x+"%";
+      el.style.top = y+"%";
+
+      // Se si sposta un giocatore con il pallone attaccato
+      if (tipo === "giocatore" &&
+          palloneAttaccatoA === el) {
+        aggiornaPalloneAttaccato();
+      }
+
+    };
+
+    el.onpointerup = function() {
+
+      el.onpointermove = null;
+      el.onpointerup = null;
+      el.onpointercancel = null;
+
+      // Al rilascio del pallone cerca un giocatore vicino
+      if (tipo === "pallone") {
+        agganciaPallone();
+      }
+    };
+
+    el.onpointercancel = function() {
+
+      el.onpointermove = null;
+      el.onpointerup = null;
+      el.onpointercancel = null;
+
+      if (tipo === "pallone") {
+        agganciaPallone();
+      }
+    };
+
+  });
+
+}
+
+// FRECCE, COLLEGAMENTI, PASSAGGI E ANIMAZIONI
+let oggettoFrecciaSelezionato = null;
+let puntoPartenzaVirtuale = null;
+let frecciaSelezionataId = null;
+let snapshotInizialeAnimazione = null;
+let possessoInizialeAnimazione = null;
+let ghostsFreccia = [];
+
+function cambiaColoreFrecce(colore) {
+  coloreFrecce = colore || "#ffffff";
+  frecce.forEach(f => { f.colore = coloreFrecce; });
+  aggiornaDisegnoFrecce();
+  aggiornaListaOrdine();
+}
+// RAMIFICAZIONI DELLE AZIONI
+// Un ramo eredita dal ramo padre le azioni con ordine <= fork e aggiunge le proprie.
+function arrowDelRamo(id) {
+  const r = rami.find(x => x.id === id);
+  if (!r) return [];
+  const ereditate = r.padre ? arrowDelRamo(r.padre).filter(f => f.ordine <= r.fork) : [];
+  return [...ereditate, ...frecce.filter(f => f.ramo === id)];
+}
+function frecceVisibili() { return arrowDelRamo(ramoAttivo); }
+function nomeRamo(id) { return rami.find(r => r.id === id)?.nome || ""; }
+
+function aggiornaSelettoreRamoAttivo() {
+  const sel = document.getElementById("selRamoAttivo");
+  if (!sel) return;
+  sel.innerHTML = "";
+  rami.forEach(r => {
+    const o = document.createElement("option");
+    o.value = r.id;
+    o.textContent = r.nome + (r.padre ? ` (da «${nomeRamo(r.padre)}» dopo l'azione ${r.fork})` : "");
+    sel.appendChild(o);
+  });
+  sel.value = ramoAttivo;
+}
+
+function resetRami() {
+  rami = [{id:"main", nome:"Principale", padre:null, fork:0}];
+  ramoAttivo = "main";
+  aggiornaSelettoreRamoAttivo();
+}
+
+function cambiaRamoAttivo(id) {
+  if (!rami.some(r => r.id === id)) return;
+  fermaAnimazione();
+  ripristinaSnapshotAnimazione();
+  ramoAttivo = id;
+  frecciaSelezionataId = null; frecciaAnteprima = null;
+  oggettoFrecciaSelezionato = null; puntoPartenzaVirtuale = null;
+  aggiornaSelettoreRamoAttivo();
+  aggiornaDisegnoFrecce(); aggiornaListaOrdine();
+  document.getElementById("info").textContent = "Ramo in modifica: " + nomeRamo(id) + ".";
+}
+
+function creaRamo() {
+  const lineage = frecceVisibili();
+  const ultimo = lineage.length ? Math.max(...lineage.map(f => f.ordine)) : 0;
+  const nome = prompt("Nome della ramificazione (es. «Se il difensore chiude»):", "Alternativa " + rami.length);
+  if (nome === null || nome.trim() === "") return;
+  const rispostaFork = prompt(
+    "Dopo quale numero d'ordine parte la ramificazione?\n0 = dall'inizio, " + ultimo + " = dopo l'ultima azione del ramo \"" + nomeRamo(ramoAttivo) + "\".",
+    String(ultimo));
+  if (rispostaFork === null) return;
+  const fork = Math.max(0, Math.min(ultimo, Math.floor(Number(rispostaFork)) || 0));
+  fermaAnimazione();
+  ripristinaSnapshotAnimazione();
+  const id = "r" + Date.now() + Math.random().toString(16).slice(2, 6);
+  rami.push({id, nome:nome.trim(), padre:ramoAttivo, fork});
+  ramoAttivo = id;
+  frecciaSelezionataId = null; oggettoFrecciaSelezionato = null; puntoPartenzaVirtuale = null;
+  aggiornaSelettoreRamoAttivo();
+  aggiornaDisegnoFrecce(); aggiornaListaOrdine();
+  document.getElementById("info").textContent =
+    "Ramo «" + nome.trim() + "» creato: ora disegna le azioni alternative (partono dopo l'azione " + fork + ").";
+}
+
+function eliminaRamo() {
+  if (ramoAttivo === "main") { alert("Il ramo principale non si può eliminare."); return; }
+  const daEliminare = new Set([ramoAttivo]);
+  let cambiato = true;
+  while (cambiato) {
+    cambiato = false;
+    rami.forEach(r => {
+      if (r.padre && daEliminare.has(r.padre) && !daEliminare.has(r.id)) { daEliminare.add(r.id); cambiato = true; }
+    });
+  }
+  const padre = rami.find(r => r.id === ramoAttivo)?.padre || "main";
+  fermaAnimazione();
+  ripristinaSnapshotAnimazione();
+  frecce = frecce.filter(f => !daEliminare.has(f.ramo));
+  rami = rami.filter(r => !daEliminare.has(r.id));
+  ramoAttivo = padre;
+  frecciaSelezionataId = null; oggettoFrecciaSelezionato = null;
+  aggiornaSelettoreRamoAttivo();
+  aggiornaDisegnoFrecce(); aggiornaListaOrdine();
+  document.getElementById("info").textContent = "Ramo eliminato.";
+}
+
+function impostaTipoFreccia(tipo) {
+  tipoAzioneFreccia = tipo;
+  document.getElementById("btnMovimento").classList.toggle("attiva", tipo === "movimento");
+  document.getElementById("btnPassaggio").classList.toggle("attiva", tipo === "passaggio");
+  document.getElementById("info").textContent = tipo === "passaggio"
+    ? "Passaggio: trascina dal portatore al giocatore che riceve."
+    : "Movimento: trascina dal giocatore alla sua nuova posizione.";
+}
+function attivaDisegnoFrecce() {
+  if (animazioneInCorso) fermaAnimazione();
+  modalitaFrecce = !modalitaFrecce;
+  campo.classList.toggle("modalita-frecce", modalitaFrecce);
+  document.getElementById("btnFrecce").classList.toggle("attivo", modalitaFrecce);
+  document.getElementById("btnFrecce").textContent = modalitaFrecce ? "Fine disegno" : "Disegna frecce";
+  document.getElementById("info").textContent = modalitaFrecce
+    ? (tipoAzioneFreccia === "passaggio" ? "Trascina dal giocatore che passa a quello che riceve." : "Trascina da un giocatore alla posizione finale desiderata.")
+    : "Disegno frecce disattivato.";
+}
+
+function coordinateCampo(evento) {
+  const rect = campo.getBoundingClientRect();
+  let x = (evento.clientX - rect.left) / rect.width * 100;
+  let y = (evento.clientY - rect.top) / rect.height * 100;
+  [x, y] = limitaPosizione(x, y);
+  return { x, y };
+}
+
+function puntiPercorso(f) {
+  if (f.punti && f.punti.length > 1) return f.punti;
+  return [{x:f.startX,y:f.startY},{x:f.x,y:f.y}];
+}
+
+function pathD(f) {
+  const pts = puntiPercorso(f).map(p => ({x:p.x*10, y:p.y*5.6}));
+  if (pts.length <= 2) return `M ${pts[0].x} ${pts[0].y} L ${pts[1].x} ${pts[1].y}`;
+  let d = `M ${pts[0].x} ${pts[0].y}`;
+  for (let i=1; i<pts.length-1; i++) {
+    const mx=(pts[i].x+pts[i+1].x)/2, my=(pts[i].y+pts[i+1].y)/2;
+    d += ` Q ${pts[i].x} ${pts[i].y} ${mx} ${my}`;
+  }
+  const last=pts[pts.length-1], prev=pts[pts.length-2];
+  d += ` Q ${prev.x} ${prev.y} ${last.x} ${last.y}`;
+  return d;
+}
+
+function creaPercorsoSVG(f, anteprima=false) {
+  const ns="http://www.w3.org/2000/svg";
+  const el=document.createElementNS(ns,"path");
+  el.setAttribute("d",pathD(f));
+  el.setAttribute("class", anteprima ? "freccia-anteprima" : "freccia-schema");
+  el.setAttribute("fill","none");
+  const colore = anteprima ? coloreFrecce : (f.colore || coloreFrecce);
+  el.setAttribute("stroke",colore);
+  el.style.stroke = colore;
+  el.setAttribute("stroke-width",anteprima?"3":(f.id===frecciaSelezionataId?"7":"4"));
+  el.setAttribute("stroke-linecap","round");
+  el.setAttribute("stroke-linejoin","round");
+  if (!anteprima && f.tratteggiata) el.setAttribute("stroke-dasharray","10 7");
+  el.setAttribute("marker-end",anteprima?"url(#puntaAnteprima)":`url(#punta-${f.id})`);
+  if (!anteprima) {
+    el.dataset.frecciaId=f.id;
+    el.style.cursor="pointer";
+    el.style.pointerEvents="stroke";
+    el.addEventListener("click", e => {
+      e.stopPropagation();
+      frecciaSelezionataId = f.id;
+      document.getElementById("pannelloOrdine").hidden = false;
+      aggiornaDisegnoFrecce();
+      aggiornaListaOrdine();
+    });
+  }
+  return el;
+}
+
+function aggiornaDisegnoFrecce() {
+  const ns = "http://www.w3.org/2000/svg";
+  svg.replaceChildren();
+  const defs = document.createElementNS(ns, "defs");
+
+  function aggiungiPunta(id, colore) {
+    const marker = document.createElementNS(ns, "marker");
+    marker.setAttribute("id", id);
+    marker.setAttribute("markerWidth", "10");
+    marker.setAttribute("markerHeight", "10");
+    marker.setAttribute("refX", "8");
+    marker.setAttribute("refY", "5");
+    marker.setAttribute("orient", "auto");
+    marker.setAttribute("markerUnits", "strokeWidth");
+    const punta = document.createElementNS(ns, "path");
+    punta.setAttribute("d", "M0,0 L10,5 L0,10 z");
+    punta.setAttribute("fill", colore);
+    marker.appendChild(punta);
+    defs.appendChild(marker);
+  }
+
+  aggiungiPunta("puntaAnteprima", coloreFrecce);
+  frecce.forEach(f => aggiungiPunta(`punta-${f.id}`, f.colore || coloreFrecce));
+  svg.appendChild(defs);
+
+  const visibili = new Set(frecceVisibili());
+  frecce.forEach(f => {
+    if (!visibili.has(f)) return;
+    if (f.completata || f.nascosta || !f.oggetto || !f.oggetto.isConnected) return;
+    svg.appendChild(creaPercorsoSVG(f));
+  });
+  if (frecciaAnteprima) svg.appendChild(creaPercorsoSVG(frecciaAnteprima, true));
+  aggiornaFantasmiFreccia();
+}
+
+function aggiornaFantasmiFreccia() {
+  ghostsFreccia.forEach(g=>g.remove());
+  ghostsFreccia=[];
+  const visibili = new Set(frecceVisibili());
+  frecce.forEach(f=>{
+    if (!visibili.has(f)) return;
+    if (f.completata || f.passaPalla || f.tipo!=="giocatore" || !f.oggetto?.isConnected) return;
+    const ghost=document.createElement("div");
+    ghost.className="fantasma-arrivo";
+    ghost._giocatoreOriginale=f.oggetto;
+    ghost.textContent=f.numero;
+    ghost.style.left=f.x+"%";
+    ghost.style.top=f.y+"%";
+    ghost.style.width=f.oggetto.offsetWidth+"px";
+    ghost.style.height=f.oggetto.offsetHeight+"px";
+    ghost.style.background=f.oggetto.style.backgroundColor||"#fff";
+    ghost.style.color=f.oggetto.style.color||"#000";
+    ghost.title="Punto di arrivo trasparente: trascina da qui per continuare il movimento";
+    ghost.addEventListener("pointerdown",e=>{
+      if (!modalitaFrecce) return;
+      e.preventDefault(); e.stopPropagation();
+      oggettoFrecciaSelezionato=f.oggetto;
+      puntoPartenzaVirtuale={x:f.x,y:f.y,oggetto:f.oggetto};
+      iniziaFreccia(e,f.oggetto,true);
+    });
+    campo.appendChild(ghost);
+    ghostsFreccia.push(ghost);
+  });
+}
+
+function iniziaFreccia(evento, oggetto, daFantasma=false) {
+  if (!modalitaFrecce || animazioneInCorso || !oggetto) return;
+  evento.preventDefault();
+  evento.stopPropagation();
+  oggettoFrecciaSelezionato=oggetto;
+  const sx=daFantasma && puntoPartenzaVirtuale ? puntoPartenzaVirtuale.x : parseFloat(oggetto.style.left);
+  const sy=daFantasma && puntoPartenzaVirtuale ? puntoPartenzaVirtuale.y : parseFloat(oggetto.style.top);
+  const p={x:sx,y:sy};
+  frecciaAnteprima={
+    startX:sx,startY:sy,x:sx,y:sy,
+    struttura:document.getElementById("tipoDisegnoFreccia").value,
+    punti:[p]
+  };
+  try { campo.setPointerCapture(evento.pointerId); } catch (_) {}
+  aggiornaDisegnoFrecce();
+}
+
+campo.addEventListener("pointerdown",function(e){
+  if (!modalitaFrecce || animazioneInCorso) return;
+  if (e.target.closest("[data-freccia-id]")) return;
+  if (e.target.closest(".giocatore,.pallone,.fantasma-arrivo")) return;
+  if (!oggettoFrecciaSelezionato || !oggettoFrecciaSelezionato.isConnected) {
+    document.getElementById("info").textContent="Seleziona prima un giocatore o la palla.";
+    return;
+  }
+  puntoPartenzaVirtuale=null;
+  iniziaFreccia(e,oggettoFrecciaSelezionato);
+});
+campo.addEventListener("pointermove",function(e){
+  if (!modalitaFrecce || !frecciaAnteprima) return;
+  const p=coordinateCampo(e);
+  frecciaAnteprima.x=p.x; frecciaAnteprima.y=p.y;
+  if (frecciaAnteprima.struttura==="libera") {
+    const last=frecciaAnteprima.punti[frecciaAnteprima.punti.length-1];
+    if (Math.hypot(p.x-last.x,p.y-last.y)>0.7) frecciaAnteprima.punti.push(p);
+  } else {
+    frecciaAnteprima.punti=[{x:frecciaAnteprima.startX,y:frecciaAnteprima.startY},p];
+  }
+  aggiornaDisegnoFrecce();
+});
+
+function giocatoreVicino(x,y,escluso) {
+  let migliore=null, distanza=5.5;
+  const candidati=[...campo.querySelectorAll(".giocatore")];
+  ghostsFreccia.forEach(ghost=>{ if(ghost.isConnected) candidati.push(ghost); });
+  candidati.forEach(el=>{
+    const g=el.classList.contains("fantasma-arrivo") ? el._giocatoreOriginale : el;
+    if (!g || g===escluso) return;
+    const gx=el.classList.contains("fantasma-arrivo") ? parseFloat(el.style.left) : parseFloat(g.style.left);
+    const gy=el.classList.contains("fantasma-arrivo") ? parseFloat(el.style.top) : parseFloat(g.style.top);
+    const d=Math.hypot(gx-x,gy-y);
+    if (d<distanza) {distanza=d;migliore={giocatore:g,elemento:el,x:gx,y:gy};}
+  });
+  return migliore;
+}
+
+// Giocatore più vicino al pallone (entro un raggio ragionevole), oppure null
+function giocatoreVicinoAlPallone() {
+  if (!pallone) return null;
+  const rect = campo.getBoundingClientRect();
+  const px = parseFloat(pallone.style.left) / 100 * rect.width;
+  const py = parseFloat(pallone.style.top) / 100 * rect.height;
+  let migliore = null, minima = 65;
+  campo.querySelectorAll(".giocatore").forEach(g => {
+    const d = Math.hypot(px - parseFloat(g.style.left) / 100 * rect.width,
+                         py - parseFloat(g.style.top) / 100 * rect.height);
+    if (d < minima) { minima = d; migliore = g; }
+  });
+  return migliore;
+}
+
+function distanzaMinimaGiocatori(a, b) {
+  const ra = a.getBoundingClientRect();
+  const rb = b.getBoundingClientRect();
+  // I token sono circolari: somma dei raggi più un piccolo margine.
+  return Math.max(ra.width, ra.height) / 2 +
+         Math.max(rb.width, rb.height) / 2 + 2;
+}
+
+function posizioneGiocatoreLibera(giocatore, x, y) {
+  const rect = campo.getBoundingClientRect();
+  const px = rect.left + rect.width * x / 100;
+  const py = rect.top + rect.height * y / 100;
+  const altri = [...campo.querySelectorAll(".giocatore")].filter(g => g !== giocatore);
+  return altri.every(altro => {
+    const r = altro.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    return Math.hypot(px - cx, py - cy) >= distanzaMinimaGiocatori(giocatore, altro);
+  });
+}
+
+function puntoDiArrivoSulBordo(destinatario, xPartenza, yPartenza) {
+  const rect = campo.getBoundingClientRect();
+  const dr = destinatario.getBoundingClientRect();
+  const cx = (dr.left + dr.width / 2 - rect.left) / rect.width * 100;
+  const cy = (dr.top + dr.height / 2 - rect.top) / rect.height * 100;
+  const dx = (cx - xPartenza) * rect.width / 100;
+  const dy = (cy - yPartenza) * rect.height / 100;
+  const lunghezza = Math.hypot(dx, dy) || 1;
+  const raggio = Math.max(dr.width, dr.height) / 2 + 2;
+  const bordoX = (dr.left + dr.width / 2 - rect.left - dx / lunghezza * raggio) / rect.width * 100;
+  const bordoY = (dr.top + dr.height / 2 - rect.top - dy / lunghezza * raggio) / rect.height * 100;
+  return {x: bordoX, y: bordoY};
+}
+
+campo.addEventListener("pointerup",function(e){
+  if (!modalitaFrecce || !frecciaAnteprima) return;
+  const p=coordinateCampo(e);
+  const f=frecciaAnteprima;
+  frecciaAnteprima=null;
+  const dist=Math.hypot(p.x-f.startX,p.y-f.startY);
+  if (dist>2) {
+    let oggetto=oggettoFrecciaSelezionato;
+    // Un passaggio trascinato dalla palla parte dal giocatore che la ha (o dal più vicino)
+    if (tipoAzioneFreccia === "passaggio" && oggetto === pallone) {
+      const passatore = palloneAttaccatoA?.isConnected ? palloneAttaccatoA : giocatoreVicinoAlPallone();
+      if (!passatore) {
+        document.getElementById("info").textContent = "Per un passaggio parti da un giocatore (o dalla palla vicina a un giocatore).";
+        aggiornaDisegnoFrecce();
+        return;
+      }
+      oggetto = passatore;
+    }
+    const ricevente=tipoAzioneFreccia === "passaggio" ? giocatoreVicino(p.x,p.y,oggetto) : null;
+    const destinatario=ricevente?.giocatore || null;
+    if (ricevente && !ricevente.elemento.classList.contains("fantasma-arrivo")) {
+      const bordo = puntoDiArrivoSulBordo(destinatario, f.startX, f.startY);
+      p.x = bordo.x;
+      p.y = bordo.y;
+    } else if (ricevente) {
+      p.x=ricevente.x; p.y=ricevente.y;
+    }
+    if (tipoAzioneFreccia === "passaggio" && !destinatario) {
+      document.getElementById("info").textContent = "Per completare un passaggio, termina sopra il giocatore che riceve.";
+      aggiornaDisegnoFrecce();
+      return;
+    }
+    const lineage=frecceVisibili();
+    const forkRamo=rami.find(r=>r.id===ramoAttivo)?.fork || 0;
+    const ordine=Math.max(forkRamo, lineage.length ? Math.max(...lineage.map(a=>a.ordine)) : 0)+1;
+    const pts=f.punti.slice();
+    if (pts.length<2 || Math.hypot(pts[pts.length-1].x-p.x,pts[pts.length-1].y-p.y)>0.2) pts.push(p);
+    else pts[pts.length-1]=p;
+    frecce.push({
+      id:"f"+Date.now()+Math.random().toString(16).slice(2),
+      oggetto,tipo:"giocatore",numero:oggetto.textContent,
+      startX:f.startX,startY:f.startY,x:p.x,y:p.y,punti:pts,
+      tipoDisegno:document.getElementById("tipoDisegnoFreccia").value,
+      destinatario:tipoAzioneFreccia === "passaggio" ? destinatario : null,
+      ordine,passaPalla:tipoAzioneFreccia === "passaggio",
+      colore:coloreFrecce,tratteggiata:tipoAzioneFreccia === "passaggio",ramo:ramoAttivo,
+      fantasma:tipoAzioneFreccia === "movimento",nascosta:false
+    });
+    aggiornaListaOrdine();
+    document.getElementById("info").textContent=tipoAzioneFreccia === "passaggio"
+      ? `Passaggio ${oggetto.textContent} → ${destinatario.textContent} aggiunto.`
+      : `Movimento del giocatore ${oggetto.textContent} aggiunto.`;
+  }
+  aggiornaDisegnoFrecce();
+});
+campo.addEventListener("pointercancel",function(){
+  if (frecciaAnteprima){frecciaAnteprima=null;aggiornaDisegnoFrecce();}
+});
+
+function eliminaAzioneSequenza(id) {
+  frecce=frecce.filter(f=>f.id!==id);
+  aggiornaDisegnoFrecce(); aggiornaListaOrdine();
+}
+
+function mostraOrdineFrecce() {
+  const p=document.getElementById("pannelloOrdine");
+  p.hidden=!p.hidden; aggiornaListaOrdine();
+}
+function aggiornaListaOrdine() {
+  const lista=document.getElementById("listaOrdineFrecce");
+  if (!lista) return;
+  lista.innerHTML="";
+  const ordinate=frecceVisibili().sort((a,b)=>a.ordine-b.ordine);
+  ordinate.forEach(f=>{
+    const li=document.createElement("li"), descrizione=document.createElement("span");
+    descrizione.className="descrizione-azione";
+    descrizione.textContent=(f.passaPalla
+      ? `Passaggio · ${f.numero} → ${f.destinatario?.textContent || "ricevitore"}`
+      : `Movimento · Giocatore ${f.numero}`) + (f.ramo!==ramoAttivo ? ` (da «${nomeRamo(f.ramo)}»)` : "");
+    const label=document.createElement("label");
+    label.textContent="Ordine ";
+    const numero=document.createElement("input");
+    numero.type="number"; numero.min="1"; numero.step="1"; numero.value=f.ordine;
+    numero.className="numero-ordine-azione";
+    numero.title="Le azioni con lo stesso numero partono insieme";
+    numero.addEventListener("change",()=>{
+      f.ordine=Math.max(1,Math.floor(Number(numero.value)||1));
+      aggiornaListaOrdine();
+      aggiornaDisegnoFrecce();
+    });
+    label.appendChild(numero);
+    const elimina=document.createElement("button");
+    elimina.textContent="×"; elimina.title="Elimina azione";
+    elimina.className="pulsante-pericolo";
+    elimina.onclick=()=>eliminaAzioneSequenza(f.id);
+    const colorePicker=document.createElement("input");
+    colorePicker.type="color"; colorePicker.value=f.colore||coloreFrecce;
+    colorePicker.title="Colore di questa freccia";
+    colorePicker.addEventListener("input",()=>{ f.colore=colorePicker.value; aggiornaDisegnoFrecce(); });
+    const labelTratt=document.createElement("label");
+    labelTratt.className="opzione-tratteggio";
+    const checkTratt=document.createElement("input");
+    checkTratt.type="checkbox"; checkTratt.checked=!!f.tratteggiata;
+    checkTratt.addEventListener("change",()=>{ f.tratteggiata=checkTratt.checked; aggiornaDisegnoFrecce(); });
+    labelTratt.append(checkTratt,"Tratteggiata");
+    if (f.id===frecciaSelezionataId) li.classList.add("riga-selezionata");
+    li.append(descrizione,colorePicker,labelTratt,label,elimina);
+    lista.appendChild(li);
+  });
+  if (!ordinate.length) lista.innerHTML="<li>Nessuna azione inserita.</li>";
+  aggiornaAlbero();
+}
+
+function creaFantasma(f) {
+  if (f.passaPalla || f.tipo!=="giocatore") return null;
+  const ghost=document.createElement("div");
+  ghost.className="fantasma-arrivo";
+  ghost.textContent=f.oggetto.textContent;
+  ghost.style.left=f.x+"%"; ghost.style.top=f.y+"%";
+  ghost.style.width=f.oggetto.offsetWidth+"px"; ghost.style.height=f.oggetto.offsetHeight+"px";
+  ghost.style.background=f.oggetto.style.backgroundColor||"#fff";
+  ghost.style.color=f.oggetto.style.color||"#000";
+  campo.appendChild(ghost);
+  return ghost;
+}
+
+function salvaSnapshotAnimazione() {
+  const elementi=[...campo.querySelectorAll(".giocatore,.pallone")];
+  if (!snapshotInizialeAnimazione) {
+    snapshotInizialeAnimazione=[];
+    possessoInizialeAnimazione=palloneAttaccatoA;
+  }
+  elementi.forEach(el=>{
+    if (!snapshotInizialeAnimazione.some(s=>s.el===el)) {
+      snapshotInizialeAnimazione.push({el,left:el.style.left,top:el.style.top});
+    }
+  });
+}
+function ripristinaSnapshotAnimazione() {
+  if (!snapshotInizialeAnimazione) return;
+  snapshotInizialeAnimazione.forEach(s=>{
+    if (s.el?.isConnected){s.el.style.left=s.left;s.el.style.top=s.top;}
+  });
+  palloneAttaccatoA=possessoInizialeAnimazione && possessoInizialeAnimazione.isConnected ? possessoInizialeAnimazione : null;
+  if (palloneAttaccatoA) aggiornaPalloneAttaccato();
+  frecce.forEach(f=>{f.nascosta=false;f.completata=false;});
+  aggiornaDisegnoFrecce();
+}
+
+function campionaPercorso(f,t,inizioX,inizioY) {
+  const pts=puntiPercorso(f);
+  const coords=pts.map(p=>({x:p.x,y:p.y}));
+  coords[0]={x:inizioX,y:inizioY};
+  const lunghezze=[];
+  let totale=0;
+  for(let i=1;i<coords.length;i++){
+    const d=Math.hypot(coords[i].x-coords[i-1].x,coords[i].y-coords[i-1].y);
+    lunghezze.push(d); totale+=d;
+  }
+  if(!totale) return {x:f.x,y:f.y};
+  let target=totale*t;
+  for(let i=0;i<lunghezze.length;i++){
+    if(target<=lunghezze[i]){
+      const q=lunghezze[i]?target/lunghezze[i]:1;
+      return {x:coords[i].x+(coords[i+1].x-coords[i].x)*q,y:coords[i].y+(coords[i+1].y-coords[i].y)*q};
+    }
+    target-=lunghezze[i];
+  }
+  return {x:f.x,y:f.y};
+}
+
+let tokenAnimazione=0;
+async function eseguiGruppo(gruppo,durata=1100) {
+  const azioni=gruppo.filter(f=>f.oggetto?.isConnected).map(f=>{
+    if (f.passaPalla) {
+      // Il passaggio anima il pallone, lasciando fermo il giocatore che passa.
+      if (ricevitoreInFuorigioco(f)) mostraFuorigioco();
+      palloneAttaccatoA=f.oggetto; aggiornaPalloneAttaccato();
+      return {f,oggetto:pallone,inizioX:parseFloat(pallone.style.left),inizioY:parseFloat(pallone.style.top),passaggio:true};
+    }
+    return {f,oggetto:f.oggetto,inizioX:parseFloat(f.oggetto.style.left),inizioY:parseFloat(f.oggetto.style.top),passaggio:false};
+  }).filter(a=>a.oggetto?.isConnected);
+  if(!azioni.length) return;
+  await new Promise(resolve=>{
+    const inizio=performance.now();
+    function passo(ora){
+      if(!animazioneInCorso){resolve();return;}
+      const t=Math.min(1,(ora-inizio)/durata), morbido=t*t*(3-2*t);
+      azioni.forEach(a=>{
+        const p=campionaPercorso(a.f,morbido,a.inizioX,a.inizioY);
+        if (!a.passaggio && !posizioneGiocatoreLibera(a.oggetto,p.x,p.y)) return;
+        a.oggetto.style.left=p.x+"%"; a.oggetto.style.top=p.y+"%";
+        if(a.passaggio) palloneAttaccatoA=null;
+        else if(palloneAttaccatoA===a.oggetto) aggiornaPalloneAttaccato();
+      });
+      if(t<1 && animazioneInCorso) animazioneId=requestAnimationFrame(passo);
+      else {animazioneId=null;resolve();}
+    }
+    animazioneId=requestAnimationFrame(passo);
+  });
+  azioni.forEach(a=>{
+    a.f.completata=true;
+    if(a.passaggio && a.f.destinatario?.isConnected){ palloneAttaccatoA=a.f.destinatario; aggiornaPalloneAttaccato(); }
+  });
+  aggiornaDisegnoFrecce();
+}
+
+// PUNTO DI ARRIVO DELLA CONCLUSIONE (solo pallavolo)
+let puntoConclusione = null;
+let sceltaPuntoAttiva = false;
+let bersaglioConclusione = null;
+
+function rimuoviBersaglioConclusione() {
+  if (bersaglioConclusione) { bersaglioConclusione.remove(); bersaglioConclusione = null; }
+  puntoConclusione = null;
+}
+
+function aggiornaSceltaConclusione() {
+  const attiva = document.getElementById("azioneFinale")?.checked;
+  const pallavolo = document.getElementById("sport").value === "Pallavolo";
+  if (attiva && pallavolo) {
+    sceltaPuntoAttiva = true;
+    campo.classList.add("scegli-punto");
+    document.getElementById("info").textContent =
+      "Conclusione: clicca sul campo per scegliere il punto in cui arriverà la palla.";
+  } else {
+    sceltaPuntoAttiva = false;
+    campo.classList.remove("scegli-punto");
+    if (!attiva) rimuoviBersaglioConclusione();
+  }
+}
+
+function conclusionePallavoloSenzaPunto() {
+  return document.getElementById("sport").value === "Pallavolo" &&
+         document.getElementById("azioneFinale")?.checked && !puntoConclusione;
+}
+
+function destinazioneConclusione() {
+  const sport=document.getElementById("sport").value;
+  const lato = palloneAttaccatoA?.dataset.squadra || "casa";
+  if (sport === "Pallavolo" && puntoConclusione) {
+    return {x:puntoConclusione.x,y:puntoConclusione.y,etichetta:"Attacco"};
+  }
+  const xAttacco = lato === "casa" ? 97 : 3;
+  const destinazioni={Calcio:{x:xAttacco,y:50,etichetta:"Tiro in porta"},Basket:{x:lato === "casa" ? 94 : 6,y:50,etichetta:"Tiro a canestro"},Pallavolo:{x:lato === "casa" ? 84 : 16,y:50,etichetta:"Attacco verso il lato avversario"}};
+  return destinazioni[sport]||destinazioni.Calcio;
+}
+
+campo.addEventListener("pointerdown", function(e) {
+  if (!sceltaPuntoAttiva || modalitaFrecce || animazioneInCorso || presentazioneAttiva) return;
+  if (e.target.closest(".giocatore,.pallone,.fantasma-arrivo,[data-freccia-id]")) return;
+  const p = coordinateCampo(e);
+  puntoConclusione = {x:p.x, y:p.y};
+  if (!bersaglioConclusione) {
+    bersaglioConclusione = document.createElement("div");
+    bersaglioConclusione.className = "bersaglio-conclusione";
+    campo.appendChild(bersaglioConclusione);
+  }
+  bersaglioConclusione.style.left = p.x + "%";
+  bersaglioConclusione.style.top = p.y + "%";
+  document.getElementById("info").textContent =
+    "Punto di arrivo della palla impostato. Clicca altrove per spostarlo.";
+});
+document.getElementById("azioneFinale").addEventListener("change", aggiornaSceltaConclusione);
+
+async function eseguiConclusione() {
+  if (!document.getElementById("azioneFinale")?.checked || !pallone?.isConnected) return;
+  const target=destinazioneConclusione();
+  palloneAttaccatoA=null;
+  const sx=parseFloat(pallone.style.left), sy=parseFloat(pallone.style.top);
+  await new Promise(resolve=>{
+    const inizio=performance.now(), durata=650;
+    function passo(ora){
+      if(!animazioneInCorso){resolve();return;}
+      const t=Math.min(1,(ora-inizio)/durata), morbido=t*t*(3-2*t);
+      pallone.style.left=(sx+(target.x-sx)*morbido)+"%";
+      pallone.style.top=(sy+(target.y-sy)*morbido)+"%";
+      if(t<1 && animazioneInCorso) animazioneId=requestAnimationFrame(passo);
+      else {animazioneId=null;resolve();}
+    }
+    animazioneId=requestAnimationFrame(passo);
+  });
+  if(animazioneInCorso) document.getElementById("info").textContent=target.etichetta+" completato!";
+}
+
+async function avviaAnimazione() {
+  const valide=frecceVisibili().filter(f=>f.oggetto?.isConnected);
+  if(!valide.length){document.getElementById("info").textContent="Disegna almeno una freccia prima di avviare l'animazione.";return;}
+  if(conclusionePallavoloSenzaPunto()){
+    document.getElementById("info").textContent="Prima di avviare, clicca sul campo per scegliere il punto in cui arriverà la palla.";
+    return;
+  }
+  fermaAnimazione();
+  salvaSnapshotAnimazione();
+  modalitaFrecce=false; campo.classList.remove("modalita-frecce");
+  document.getElementById("btnFrecce").classList.remove("attivo");
+  document.getElementById("btnFrecce").textContent="Disegna frecce";
+  oggettoFrecciaSelezionato=null; puntoPartenzaVirtuale=null;
+  animazioneInCorso=true; const token=++tokenAnimazione;
+  document.getElementById("info").textContent="Animazione dello schema in corso…";
+  const gruppi=[...new Set(valide.map(f=>f.ordine))].sort((a,b)=>a-b);
+  for(const ordine of gruppi){
+    if(!animazioneInCorso) break;
+    await eseguiGruppo(valide.filter(f=>f.ordine===ordine),1100);
+    if(token!==tokenAnimazione) return;
+  }
+  if(animazioneInCorso && token===tokenAnimazione){
+    await eseguiConclusione();
+    if(token!==tokenAnimazione) return;
+    animazioneInCorso=false;
+    if(!document.getElementById("azioneFinale")?.checked) document.getElementById("info").textContent="Schema completato! Puoi ricominciare: giocatori e frecce resteranno salvati.";
+  }
+  aggiornaDisegnoFrecce();
+}
+function fermaAnimazione() {
+  const eraInCorso=animazioneInCorso;
+  animazioneInCorso=false; tokenAnimazione++; animazioneId=null;
+  if(eraInCorso) document.getElementById("info").textContent="Animazione fermata.";
+}
+function ricominciaAnimazione() {
+  fermaAnimazione();
+  ripristinaSnapshotAnimazione();
+  document.getElementById("info").textContent="Schema riportato alla posizione iniziale. Premi Avvia animazione per ripeterlo.";
+}
+function cancellaFrecce() {
+  fermaAnimazione(); frecce=[]; frecciaAnteprima=null; frecciaSelezionataId=null; resetRami();
+  aggiornaDisegnoFrecce(); aggiornaListaOrdine();
+  document.getElementById("info").textContent="Tutte le frecce sono state cancellate.";
+}
+
+// MODALITA PRESENTAZIONE: avanzamento/ritorno per gruppi di azioni
+let presentazioneAttiva = false;
+let indicePresentazione = 0;
+let gruppiPresentazione = [];
+let snapshotPresentazione = [];
+let possessoPresentazione = null;
+let tokenPresentazione = 0;
+
+function entraPresentazione() {
+  const valide=frecce.filter(f=>f.oggetto?.isConnected);
+  if(!valide.length){document.getElementById("info").textContent="Disegna almeno una freccia prima di avviare la presentazione.";return;}
+  if(conclusionePallavoloSenzaPunto()){
+    document.getElementById("info").textContent="Prima di avviare, clicca sul campo per scegliere il punto in cui arriverà la palla.";
+    return;
+  }
+  fermaAnimazione();
+  modalitaFrecce=false; campo.classList.remove("modalita-frecce");
+  document.getElementById("btnFrecce").textContent="Disegna frecce";
+  snapshotPresentazione=[...campo.querySelectorAll(".giocatore,.pallone")].map(el=>({el,left:el.style.left,top:el.style.top}));
+  possessoPresentazione=palloneAttaccatoA;
+  // Si parte dal ramo principale (o dal primo ramo che ha azioni)
+  const ramoIniziale=rami.find(r=>r.id==="main" && passiDelRamo(r.id).length) || rami.find(r=>passiDelRamo(r.id).length);
+  if(!ramoIniziale){document.getElementById("info").textContent="Disegna almeno una freccia prima di avviare la presentazione.";return;}
+  ramoPresentazione=ramoIniziale.id;
+  gruppiPresentazione=passiDelRamo(ramoPresentazione);
+  indicePresentazione=0; presentazioneAttiva=true; tokenPresentazione++;
+  document.body.classList.add("modalita-presentazione"); campo.classList.add("in-presentazione");
+  aggiornaContatorePresentazione();
+  // Schermo intero sull'intera pagina, così la barra dei pulsanti resta visibile
+  if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{});
+  document.getElementById("info").textContent="Presentazione: usa le frecce ← e → per scorrere i movimenti.";
+}
+// Applica un passo istantaneamente (usato per tornare indietro e per fissare lo stato finale)
+function applicaGruppoPresentazione(passo) {
+  if(passo.tipo==="conclusione"){
+    if(!pallone?.isConnected) return;
+    const t=destinazioneConclusione();
+    palloneAttaccatoA=null;
+    pallone.style.left=t.x+"%"; pallone.style.top=t.y+"%";
+    return;
+  }
+  passo.frecce.forEach(f=>{
+    if(!f.oggetto?.isConnected) return;
+    if(f.passaPalla && pallone?.isConnected){pallone.style.left=f.x+"%";pallone.style.top=f.y+"%";palloneAttaccatoA=f.destinatario?.isConnected?f.destinatario:null;if(palloneAttaccatoA)aggiornaPalloneAttaccato();}
+    else {f.oggetto.style.left=f.x+"%";f.oggetto.style.top=f.y+"%";if(palloneAttaccatoA===f.oggetto)aggiornaPalloneAttaccato();}
+  });
+}
+
+// Riporta la scena allo stato dopo i primi n passi
+function ricostruisciStatoPresentazione(n) {
+  snapshotPresentazione.forEach(s=>{if(s.el?.isConnected){s.el.style.left=s.left;s.el.style.top=s.top;}});
+  palloneAttaccatoA=possessoPresentazione?.isConnected?possessoPresentazione:null;
+  if(palloneAttaccatoA) aggiornaPalloneAttaccato();
+  for(let i=0;i<n;i++) applicaGruppoPresentazione(gruppiPresentazione[i]);
+}
+
+// Anima un passo; si interrompe se nel frattempo cambia il token
+function animaPassoPresentazione(passo, token) {
+  return new Promise(resolve=>{
+    let azioni;
+    if(passo.tipo==="conclusione"){
+      if(!pallone?.isConnected){resolve(true);return;}
+      const t=destinazioneConclusione();
+      palloneAttaccatoA=null;
+      const ix=parseFloat(pallone.style.left), iy=parseFloat(pallone.style.top);
+      azioni=[{el:pallone,ix,iy,punti:[{x:ix,y:iy},{x:t.x,y:t.y}],passaggio:true}];
+    } else {
+      azioni=passo.frecce.filter(f=>f.oggetto?.isConnected).map(f=>{
+        if(f.passaPalla && pallone?.isConnected){
+          if(ricevitoreInFuorigioco(f)) mostraFuorigioco();
+          palloneAttaccatoA=f.oggetto; aggiornaPalloneAttaccato();
+          return {f,el:pallone,ix:parseFloat(pallone.style.left),iy:parseFloat(pallone.style.top),passaggio:true};
+        }
+        return {f,el:f.oggetto,ix:parseFloat(f.oggetto.style.left),iy:parseFloat(f.oggetto.style.top),passaggio:false};
+      });
+    }
+    if(!azioni.length){resolve(true);return;}
+    const inizio=performance.now(), durata=passo.tipo==="conclusione"?650:1100;
+    function frame(ora){
+      if(token!==tokenPresentazione){resolve(false);return;}
+      const t=Math.min(1,(ora-inizio)/durata), morbido=t*t*(3-2*t);
+      azioni.forEach(a=>{
+        const p=a.f?campionaPercorso(a.f,morbido,a.ix,a.iy)
+                   :{x:a.ix+(a.punti[1].x-a.ix)*morbido,y:a.iy+(a.punti[1].y-a.iy)*morbido};
+        a.el.style.left=p.x+"%"; a.el.style.top=p.y+"%";
+        if(a.passaggio) palloneAttaccatoA=null;
+        else if(palloneAttaccatoA===a.el) aggiornaPalloneAttaccato();
+      });
+      if(t<1) requestAnimationFrame(frame); else resolve(true);
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
+async function passoPresentazione(delta) {
+  if(!presentazioneAttiva)return;
+  // Un nuovo comando interrompe l'animazione in corso e porta la scena al passo già raggiunto
+  const token=++tokenPresentazione;
+  ricostruisciStatoPresentazione(indicePresentazione);
+  const prossimo=Math.max(0,Math.min(gruppiPresentazione.length,indicePresentazione+delta));
+  if(prossimo===indicePresentazione) return;
+  if(delta>0){
+    const passo=gruppiPresentazione[indicePresentazione];
+    indicePresentazione=prossimo; aggiornaContatorePresentazione();
+    const finita=await animaPassoPresentazione(passo,token);
+    if(finita && token===tokenPresentazione) ricostruisciStatoPresentazione(indicePresentazione);
+  } else {
+    const passo=gruppiPresentazione[prossimo];
+    indicePresentazione=prossimo; aggiornaContatorePresentazione();
+    const finita=await animaIndietroPassoPresentazione(passo,token,prossimo);
+    if(finita && token===tokenPresentazione) ricostruisciStatoPresentazione(indicePresentazione);
+  }
+}
+
+// Anima all'indietro un passo: ripercorre le stesse traiettorie al contrario
+function animaIndietroPassoPresentazione(passo, token, nPrecedente) {
+  return new Promise(resolve=>{
+    const els=[...campo.querySelectorAll(".giocatore,.pallone")];
+    const corrente=els.map(el=>({el,x:parseFloat(el.style.left),y:parseFloat(el.style.top)}));
+    // Legge lo stato di arrivo (prima del passo), poi rimette gli elementi dove sono ora
+    ricostruisciStatoPresentazione(nPrecedente);
+    const arrivo=new Map(els.map(el=>[el,{x:parseFloat(el.style.left),y:parseFloat(el.style.top)}]));
+    corrente.forEach(c=>{c.el.style.left=c.x+"%";c.el.style.top=c.y+"%";});
+    const possessoFinale=palloneAttaccatoA;
+
+    let azioni=[], pallaIndipendente=false;
+    if(passo.tipo==="conclusione"){
+      if(pallone?.isConnected){
+        const c=corrente.find(c=>c.el===pallone), t=arrivo.get(pallone);
+        azioni.push({el:pallone,f:null,ix:c.x,iy:c.y,tx:t.x,ty:t.y});
+        pallaIndipendente=true;
+      }
+    } else {
+      passo.frecce.filter(f=>f.oggetto?.isConnected).forEach(f=>{
+        const el=(f.passaPalla && pallone?.isConnected)?pallone:f.oggetto;
+        if(el===pallone) pallaIndipendente=true;
+        const t=arrivo.get(el);
+        if(t) azioni.push({el,f,tx:t.x,ty:t.y});
+      });
+    }
+    if(!azioni.length){resolve(true);return;}
+    // Se la palla si muove da sola non deve seguire nessun giocatore durante l'animazione
+    palloneAttaccatoA=pallaIndipendente?null:possessoFinale;
+
+    const inizio=performance.now(), durata=passo.tipo==="conclusione"?650:1100;
+    function frame(ora){
+      if(token!==tokenPresentazione){resolve(false);return;}
+      const t=Math.min(1,(ora-inizio)/durata), morbido=t*t*(3-2*t);
+      azioni.forEach(a=>{
+        // Percorso originale campionato al contrario: da fine (1) verso l'inizio (0)
+        const p=a.f?campionaPercorso(a.f,1-morbido,a.tx,a.ty)
+                   :{x:a.ix+(a.tx-a.ix)*morbido,y:a.iy+(a.ty-a.iy)*morbido};
+        a.el.style.left=p.x+"%"; a.el.style.top=p.y+"%";
+        if(palloneAttaccatoA===a.el) aggiornaPalloneAttaccato();
+      });
+      if(t<1) requestAnimationFrame(frame); else resolve(true);
+    }
+    requestAnimationFrame(frame);
+  });
+}
+function aggiornaContatorePresentazione(){
+  document.getElementById("contatorePresentazione").textContent=`Passaggio ${indicePresentazione}/${gruppiPresentazione.length}`;
+  aggiornaSelettoreRamoPresentazione();
+}
+
+// RAMIFICAZIONI IN PRESENTAZIONE
+let ramoPresentazione = "main";
+
+// Passi (gruppi di azioni + eventuale conclusione) di un ramo, con le azioni ereditate
+function passiDelRamo(id) {
+  const arr=arrowDelRamo(id).filter(f=>f.oggetto?.isConnected);
+  const passi=[...new Set(arr.map(f=>f.ordine))].sort((a,b)=>a-b)
+    .map(n=>({tipo:"gruppo",frecce:arr.filter(f=>f.ordine===n)}));
+  if(passi.length && document.getElementById("azioneFinale")?.checked && pallone?.isConnected) passi.push({tipo:"conclusione"});
+  return passi;
+}
+function chiavePasso(p) {
+  return p.tipo==="conclusione" ? "C" : p.frecce.map(f=>f.id).sort().join(",");
+}
+function prefissoComune(a,b) {
+  let i=0;
+  while(i<a.length && i<b.length && chiavePasso(a[i])===chiavePasso(b[i])) i++;
+  return i;
+}
+// Mostra nella barra i rami tra cui scegliere: quelli identici a quello corrente fino al passo attuale
+function ramiCompatibiliPresentazione() {
+  const k=indicePresentazione;
+  return rami.map(r=>({r,passi:passiDelRamo(r.id)}))
+    .filter(x=>x.passi.length && prefissoComune(gruppiPresentazione,x.passi)>=k);
+}
+// Scheda di scelta (grande, al centro in basso) + schema ad albero in presentazione
+function aggiornaSelettoreRamoPresentazione() {
+  const card=document.getElementById("sceltaRamo");
+  if(!card) return;
+  aggiornaAlberoPresentazione();
+  const k=indicePresentazione;
+  const compatibili=ramiCompatibiliPresentazione();
+  if(!presentazioneAttiva || compatibili.length<=1){card.style.display="none";return;}
+  const chiaveCorrente=gruppiPresentazione[k]?chiavePasso(gruppiPresentazione[k]):null;
+  const bivio=compatibili.some(x=>x.r.id!==ramoPresentazione &&
+    (x.passi[k]?chiavePasso(x.passi[k]):null)!==chiaveCorrente);
+  card.innerHTML="";
+  const titolo=document.createElement("div");
+  titolo.className="titolo-scelta";
+  titolo.textContent=bivio ? "⑂ Bivio: scegli come prosegue l'azione" : "Ramificazioni disponibili";
+  card.appendChild(titolo);
+  const riga=document.createElement("div");
+  riga.className="opzioni-scelta";
+  compatibili.forEach(x=>{
+    const b=document.createElement("button");
+    b.textContent=x.r.nome;
+    if(x.r.id===ramoPresentazione) b.classList.add("scelto");
+    b.onclick=()=>scegliRamoPresentazione(x.r.id);
+    riga.appendChild(b);
+  });
+  card.appendChild(riga);
+  card.classList.toggle("bivio",bivio);
+  card.style.display="block";
+}
+
+// SCHEMA AD ALBERO DELLE RAMIFICAZIONI (SVG)
+const coloriRami=["#1e6fd9","#e07b00","#2e9e5b","#a23bc4","#d6336c","#0b8a8a"];
+function descrizioneNodoAlbero(arr) {
+  return arr.map(f=>f.passaPalla
+    ? `Passaggio ${f.numero} → ${f.destinatario?.textContent||"?"}`
+    : `Movimento ${f.numero}`).join(" · ");
+}
+// opz: {attivo:id del ramo evidenziato, lineage:Set di frecce del percorso corrente,
+//       fatte:Set di frecce già eseguite (solo presentazione), onRamo:function(id)}
+function costruisciAlbero(opz) {
+  const ns="http://www.w3.org/2000/svg";
+  const PASSO=44, RIGA=42, X0=128, Y0=26;
+  const righe=[];
+  (function visita(id){ righe.push(id); rami.filter(r=>r.padre===id).forEach(c=>visita(c.id)); })("main");
+  const maxO=Math.max(1,...frecce.map(f=>f.ordine),...rami.map(r=>r.fork));
+  const xOf=o=>X0+o*PASSO, yOf=i=>Y0+i*RIGA;
+  const svgA=document.createElementNS(ns,"svg");
+  svgA.setAttribute("width",xOf(maxO+1)+16);
+  svgA.setAttribute("height",yOf(righe.length-1)+Y0);
+  svgA.style.display="block";
+  const el=(nome,attr,testo)=>{
+    const e=document.createElementNS(ns,nome);
+    Object.entries(attr||{}).forEach(([k,v])=>e.setAttribute(k,v));
+    if(testo!==undefined) e.textContent=testo;
+    return e;
+  };
+  const riga=id=>righe.indexOf(id);
+  const colore=id=>coloriRami[rami.findIndex(r=>r.id===id)%coloriRami.length];
+  // Prima i collegamenti, poi i nodi sopra
+  const gCollegamenti=el("g"), gNodi=el("g"), gEtichette=el("g");
+  svgA.append(gCollegamenti,gNodi,gEtichette);
+  righe.forEach((id,i)=>{
+    const r=rami.find(x=>x.id===id), y=yOf(i), c=colore(id);
+    const ordini=[...new Set(frecce.filter(f=>f.ramo===id).map(f=>f.ordine))].sort((a,b)=>a-b);
+    const inizioX=r.padre ? xOf(r.fork) : xOf(0);
+    const yPadre=r.padre ? yOf(riga(r.padre)) : y;
+    const attivo=id===opz.attivo;
+    const stile={stroke:c,"stroke-width":attivo?3.5:2,fill:"none","stroke-linecap":"round",opacity:attivo?1:.55};
+    if(r.padre){
+      const fineX=ordini.length?xOf(ordini[0]):xOf(r.fork+1);
+      gCollegamenti.appendChild(el("path",{...stile,d:`M ${inizioX} ${yPadre} L ${inizioX} ${y} L ${fineX} ${y}`,"stroke-dasharray":ordini.length?"":"4 4"}));
+      gCollegamenti.appendChild(el("circle",{cx:inizioX,cy:yPadre,r:4,fill:c}));
+    } else {
+      gCollegamenti.appendChild(el("rect",{x:inizioX-5,y:y-5,width:10,height:10,fill:"#555"}));
+    }
+    if(ordini.length>1) gCollegamenti.appendChild(el("path",{...stile,d:`M ${xOf(ordini[0])} ${y} L ${xOf(ordini[ordini.length-1])} ${y}`}));
+    if(!r.padre && ordini.length) gCollegamenti.appendChild(el("path",{...stile,d:`M ${inizioX} ${y} L ${xOf(ordini[0])} ${y}`}));
+    ordini.forEach(o=>{
+      const arr=frecce.filter(f=>f.ramo===id && f.ordine===o);
+      const nelPercorso=arr.some(f=>opz.lineage.has(f));
+      const fatto=opz.fatte ? arr.some(f=>opz.fatte.has(f)) : nelPercorso;
+      const g=el("g",{style:"cursor:pointer"});
+      g.appendChild(el("title",{},"Azione "+o+": "+descrizioneNodoAlbero(arr)));
+      g.appendChild(el("circle",{cx:xOf(o),cy:y,r:12,
+        fill:fatto?c:"#fff",stroke:c,"stroke-width":nelPercorso?3:1.5,opacity:nelPercorso?1:.5}));
+      g.appendChild(el("text",{x:xOf(o),y:y+4,"text-anchor":"middle","font-size":11,"font-weight":"bold",
+        fill:fatto?"#fff":c,"pointer-events":"none"},o));
+      g.addEventListener("click",()=>opz.onRamo&&opz.onRamo(id));
+      gNodi.appendChild(g);
+    });
+    // Etichetta del ramo a sinistra
+    const nome=r.nome.length>13 ? r.nome.slice(0,12)+"…" : r.nome;
+    const g=el("g",{style:"cursor:pointer"});
+    g.appendChild(el("title",{},r.nome));
+    g.appendChild(el("rect",{x:4,y:y-11,width:108,height:22,rx:11,fill:attivo?c:"#fff",stroke:c,"stroke-width":1.5}));
+    g.appendChild(el("text",{x:58,y:y+4,"text-anchor":"middle","font-size":11,"font-weight":attivo?"bold":"normal",
+      fill:attivo?"#fff":c,"pointer-events":"none"},nome));
+    g.addEventListener("click",()=>opz.onRamo&&opz.onRamo(id));
+    gEtichette.appendChild(g);
+  });
+  return svgA;
+}
+
+// Schema nel pannello di modifica
+function aggiornaAlbero() {
+  const cont=document.getElementById("alberoRami");
+  if(!cont) return;
+  cont.replaceChildren(costruisciAlbero({
+    attivo:ramoAttivo,
+    lineage:new Set(frecceVisibili()),
+    onRamo:id=>cambiaRamoAttivo(id)
+  }));
+}
+
+// Schema in presentazione (in alto a sinistra)
+function aggiornaAlberoPresentazione() {
+  const cont=document.getElementById("alberoPresentazione");
+  if(!cont) return;
+  if(!presentazioneAttiva || rami.length<=1){cont.style.display="none";return;}
+  const lineage=new Set(), fatte=new Set();
+  gruppiPresentazione.forEach((p,j)=>{
+    if(p.tipo!=="gruppo") return;
+    p.frecce.forEach(f=>{ lineage.add(f); if(j<indicePresentazione) fatte.add(f); });
+  });
+  const titolo=document.createElement("div");
+  titolo.className="titolo-albero";
+  titolo.textContent="Schema delle ramificazioni";
+  cont.replaceChildren(titolo,costruisciAlbero({
+    attivo:ramoPresentazione,lineage,fatte,
+    onRamo:id=>{
+      if(ramiCompatibiliPresentazione().some(x=>x.r.id===id)) scegliRamoPresentazione(id);
+    }
+  }));
+  cont.style.display="block";
+}
+function scegliRamoPresentazione(id) {
+  if(!presentazioneAttiva) return;
+  const passi=passiDelRamo(id);
+  if(!passi.length) return;
+  // Completa subito l'eventuale animazione in corso: fino a qui i rami sono identici
+  tokenPresentazione++;
+  ricostruisciStatoPresentazione(indicePresentazione);
+  ramoPresentazione=id;
+  gruppiPresentazione=passi;
+  aggiornaContatorePresentazione();
+}
+function esciPresentazione(){
+  if(!presentazioneAttiva)return;
+  presentazioneAttiva=false; tokenPresentazione++;
+  aggiornaSelettoreRamoPresentazione();
+  document.body.classList.remove("modalita-presentazione");campo.classList.remove("in-presentazione");
+  // Ripristina la posizione iniziale dello schema
+  snapshotPresentazione.forEach(s=>{if(s.el?.isConnected){s.el.style.left=s.left;s.el.style.top=s.top;}});
+  palloneAttaccatoA=possessoPresentazione?.isConnected?possessoPresentazione:null;
+  if(palloneAttaccatoA) aggiornaPalloneAttaccato();
+  aggiornaDisegnoFrecce();
+  if(document.fullscreenElement && document.exitFullscreen)document.exitFullscreen().catch(()=>{});
+}
+document.addEventListener("fullscreenchange",()=>{
+  if(presentazioneAttiva && !document.fullscreenElement) esciPresentazione();
+});
+document.addEventListener("keydown",e=>{
+  if(!presentazioneAttiva)return;
+  if(e.key==="ArrowRight"||e.key==="ArrowDown"){e.preventDefault();passoPresentazione(1);}
+  else if(e.key==="ArrowLeft"||e.key==="ArrowUp"){e.preventDefault();passoPresentazione(-1);}
+  else if(e.key==="Escape"){esciPresentazione();}
+});
+
+// CONTRASTO AUTOMATICO DEL TESTO
+
+function coloreTesto(hex) {
+
+ const r = parseInt(hex.substr(1,2),16);
+ const g = parseInt(hex.substr(3,2),16);
+ const b = parseInt(hex.substr(5,2),16);
+
+ const luminosita = (r*299 + g*587 + b*114)/1000;
+
+ return luminosita > 150 ? "#000000" : "#ffffff";
+}
+
+// APPLICA COLORE
+
+function applicaColore(g, colore) {
+
+ g.style.backgroundColor = colore;
+ g.style.color = coloreTesto(colore);
+ g.style.borderColor = coloreTesto(colore);
+}
+
+// CREA GIOCATORE
+
+function creaGiocatore(numero,x,y,squadra) {
+
+  const g = document.createElement("div");
+
+  g.className = "giocatore "+squadra;
+  g.textContent = numero;
+
+  g.dataset.numero = numero;
+  g.dataset.squadra = squadra;
+  g.dataset.colorePersonalizzato = "";
+
+  g.style.left = x+"%";
+  g.style.top = y+"%";
+
+  applicaColore(g,coloriSquadre[squadra]);
+
+  campo.appendChild(g);
+
+  rendiTrascinabile(g, () => seleziona(g), "giocatore");
+
+  return g;
+}
+
+// CAMBIA COLORE INTERA SQUADRA
+
+function cambiaColoreSquadra(squadra,colore) {
+
+ coloriSquadre[squadra] = colore;
+
+ campo.querySelectorAll(".giocatore."+squadra).forEach(g => {
+
+   // Mantiene i colori personalizzati individuali
+   if (!g.dataset.colorePersonalizzato) {
+     applicaColore(g,colore);
+   }
+
+ });
+
+ if (squadra === "casa") {
+   document.getElementById("legendaCasa").style.background = colore;
+ } else {
+   document.getElementById("legendaAvversario").style.background = colore;
+ }
+
+ if (selezionato && selezionato.dataset.squadra === squadra) {
+   document.getElementById("coloreSingolo").value =
+     selezionato.dataset.colorePersonalizzato || colore;
+ }
+
+ document.getElementById("info").textContent =
+   "Colore della squadra modificato!";
+}
+
+// CAMBIA COLORE SINGOLO
+
+function cambiaColoreSingolo(colore) {
+
+ if (!selezionato) {
+   alert("Seleziona prima un giocatore!");
+   document.getElementById("coloreSingolo").value = "#ffffff";
+   return;
+ }
+
+ applicaColore(selezionato,colore);
+
+ selezionato.dataset.colorePersonalizzato = colore;
+
+ document.getElementById("info").textContent =
+   "Colore del giocatore modificato!";
+}
+
+// RIPRISTINA COLORE SQUADRA
+
+function ripristinaColoreSingolo() {
+
+ if (!selezionato) {
+   alert("Seleziona prima un giocatore!");
+   return;
+ }
+
+ const squadra = selezionato.dataset.squadra;
+
+ selezionato.dataset.colorePersonalizzato = "";
+
+ applicaColore(selezionato,coloriSquadre[squadra]);
+
+ document.getElementById("coloreSingolo").value =
+   coloriSquadre[squadra];
+
+ document.getElementById("info").textContent =
+   "Colore originale della squadra ripristinato!";
+}
+
+// CREA PALLONE
+
+function creaPallone() {
+
+ if (pallone) pallone.remove();
+
+ palloneAttaccatoA = null;
+
+ const sport = document.getElementById("sport").value;
+
+ const immaginiPalloni = {
+
+  Calcio: "immagini/pallone_calcio.png",
+  Basket: "immagini/pallone_basket.png",
+  Pallavolo: "immagini/pallone_pallavolo.png"
+
+ };
+
+ pallone = document.createElement("div");
+
+ pallone.className = "pallone";
+
+ pallone.style.backgroundImage =
+ 'url("' + immaginiPalloni[sport] + '")';
+
+ pallone.style.left = "50%";
+ pallone.style.top = "50%";
+
+ campo.appendChild(pallone);
+
+ rendiTrascinabile(pallone, () => {
+
+  if (selezionato) {
+   selezionato.classList.remove("selezionato");
+   selezionato = null;
+  }
+
+  document.getElementById("info").textContent =
+   "Stai spostando il pallone!";
+
+ }, "pallone");
+
+}
+
+// CENTRA PALLONE
+
+function centraPallone() {
+
+  if (!pallone) return;
+
+  palloneAttaccatoA = null;
+
+  pallone.style.left = "50%";
+  pallone.style.top = "50%";
+
+  document.getElementById("info").textContent =
+    "Pallone riportato al centro!";
+}
+
+// SELEZIONE
+
+function seleziona(g) {
+
+  if (selezionato) {
+    selezionato.classList.remove("selezionato");
+  }
+
+  selezionato = g;
+  g.classList.add("selezionato");
+
+  document.getElementById("coloreSingolo").value =
+    g.dataset.colorePersonalizzato ||
+    coloriSquadre[g.dataset.squadra];
+
+  document.getElementById("info").textContent =
+    (g.dataset.squadra === "casa"
+      ? "Tua squadra"
+      : "Avversari")+
+    " - Giocatore numero "+g.textContent;
+}
+
+// CARICA FORMAZIONI
+
+function caricaFormazione() {
+
+  const sport = document.getElementById("sport").value;
+
+  campo.querySelectorAll(".giocatore").forEach(g => g.remove());
+  frecce = [];
+  resetRami();
+  frecciaAnteprima = null;
+  snapshotInizialeAnimazione = null;
+  possessoInizialeAnimazione = null;
+  frecciaSelezionataId = null;
+  aggiornaDisegnoFrecce();
+
+  selezionato = null;
+  oggettoFrecciaSelezionato = null;
+  palloneAttaccatoA = null;
+
+  numeri = {
+    casa:1,
+    avversario:1
+  };
+
+  formazioni[sport].forEach(pos => {
+
+    const p = adattaPosizione(pos);
+
+    creaGiocatore(
+      numeri.casa++,
+      p[0],
+      p[1],
+      "casa"
+    );
+
+  });
+
+  posizioniAvversari().forEach(pos => {
+
+    const p = adattaPosizione(pos);
+
+    creaGiocatore(
+      numeri.avversario++,
+      p[0],
+      p[1],
+      "avversario"
+    );
+
+  });
+
+  creaPallone();
+
+  document.getElementById("info").textContent =
+    "Formazioni "+sport+" caricate!";
+}
+
+// AGGIUNGI
+
+function aggiungiGiocatore(squadra) {
+
+  const sport = document.getElementById("sport").value;
+
+  let x = 50;
+  let y = 50;
+
+  if (sport === "Pallavolo") {
+    [x,y] = limitaPosizione(x,y);
+  }
+
+  creaGiocatore(
+    numeri[squadra]++,
+    x,
+    y,
+    squadra
+  );
+
+  document.getElementById("info").textContent =
+    "Nuovo giocatore aggiunto!";
+}
+
+// RIMUOVI
+
+function rimuoviGiocatore() {
+
+  if (!selezionato) {
+    alert("Seleziona prima un giocatore!");
+    return;
+  }
+
+  if (palloneAttaccatoA === selezionato) {
+    palloneAttaccatoA = null;
+  }
+
+  frecce = frecce.filter(f => f.oggetto !== selezionato && f.destinatario !== selezionato);
+  selezionato.remove();
+  selezionato = null;
+  aggiornaDisegnoFrecce();
+  aggiornaListaOrdine();
+
+  document.getElementById("info").textContent =
+    "Giocatore rimosso!";
+}
+
+// CAMBIA NUMERO
+
+function cambiaNumero() {
+
+  if (!selezionato) {
+    alert("Seleziona prima un giocatore!");
+    return;
+  }
+
+  const nuovo = prompt("Inserisci il nuovo numero:");
+
+  if (nuovo === null || nuovo.trim() === "") return;
+
+  selezionato.textContent = nuovo.trim();
+  selezionato.dataset.numero = nuovo.trim();
+
+  document.getElementById("info").textContent =
+    "Numero modificato!";
+}
+
+// CAMBIA SPORT
+
+function cambiaSport() {
+
+  disegnaCampo();
+  caricaFormazione();
+  rimuoviBersaglioConclusione();
+  aggiornaSceltaConclusione();
+
+}
+
+// RESET
+
+function resetFormazione() {
+
+  disegnaCampo();
+  caricaFormazione();
+  rimuoviBersaglioConclusione();
+  aggiornaSceltaConclusione();
+
+}
+
+// AGGIORNA LEGENDA E COLOR PICKER
+
+function aggiornaColoriInterfaccia() {
+
+ document.getElementById("coloreCasa").value =
+   coloriSquadre.casa;
+
+ document.getElementById("coloreAvversario").value =
+   coloriSquadre.avversario;
+
+ document.getElementById("legendaCasa").style.background =
+   coloriSquadre.casa;
+
+ document.getElementById("legendaAvversario").style.background =
+   coloriSquadre.avversario;
+
+ document.getElementById("coloreSingolo").value =
+   coloriSquadre.casa;
+}
+
+// AVVIO
+
+// AVVIO
+
+aggiornaColoriInterfaccia();
+disegnaCampo();
+caricaFormazione();
+aggiornaDisegnoFrecce();
+aggiornaListaOrdine();
+
+// LINEA DI FUORIGIOCO (solo calcio): segue il penultimo difensore
+// (portiere compreso) della squadra che non ha la palla.
+// Due linee: una per ciascuna squadra che difende.
+// Gli avversari difendono la porta di destra (x alta), la squadra di casa quella di sinistra.
+const lineeFuorigioco = {};
+["avversario", "casa"].forEach(difende => {
+  const el = document.createElement("div");
+  el.className = "linea-fuorigioco " + (difende === "avversario" ? "difesa-avversari" : "difesa-casa");
+  campo.appendChild(el);
+  lineeFuorigioco[difende] = {el, x: null};
+});
+
+const bannerFuorigioco = document.createElement("div");
+bannerFuorigioco.id = "bannerFuorigioco";
+bannerFuorigioco.textContent = "FUORIGIOCO!";
+campo.appendChild(bannerFuorigioco);
+let timerBannerFuorigioco = null;
+
+function mostraFuorigioco() {
+  bannerFuorigioco.style.display = "block";
+  document.getElementById("info").textContent = "Fuorigioco!";
+  clearTimeout(timerBannerFuorigioco);
+  timerBannerFuorigioco = setTimeout(() => { bannerFuorigioco.style.display = "none"; }, 2500);
+}
+
+// x della linea del penultimo difensore (portiere compreso) della squadra che difende
+function xLineaFuorigioco(difende) {
+  const xs = [...campo.querySelectorAll(".giocatore." + difende)]
+    .map(g => parseFloat(g.style.left))
+    .filter(Number.isFinite);
+  if (xs.length < 2) return null;
+  xs.sort((a, b) => difende === "avversario" ? b - a : a - b);
+  return xs[1];
+}
+
+// Il ricevitore di un passaggio è in fuorigioco se, nel momento del passaggio,
+// è nella metà campo avversaria, più avanti della palla e del penultimo difensore.
+function ricevitoreInFuorigioco(f) {
+  if (document.getElementById("sport").value !== "Calcio") return false;
+  const passatore = f.oggetto, ricevitore = f.destinatario;
+  if (!f.passaPalla || !passatore?.isConnected || !ricevitore?.isConnected) return false;
+  const squadra = passatore.dataset.squadra;
+  if (ricevitore.dataset.squadra !== squadra) return false;
+  const linea = xLineaFuorigioco(squadra === "casa" ? "avversario" : "casa");
+  if (linea === null) return false;
+  const rx = parseFloat(ricevitore.style.left), px = parseFloat(passatore.style.left);
+  return squadra === "casa"
+    ? rx > 50 && rx > px && rx > linea
+    : rx < 50 && rx < px && rx < linea;
+}
+
+function aggiornaLineaFuorigioco() {
+  const calcio = document.getElementById("sport").value === "Calcio";
+  Object.entries(lineeFuorigioco).forEach(([difende, l]) => {
+    const x = calcio ? xLineaFuorigioco(difende) : null;
+    if (x === null) { l.el.style.display = "none"; return; }
+    l.el.style.display = "block";
+    if (x !== l.x) { l.el.style.left = x + "%"; l.x = x; }
+    // Colore della squadra che difende (segue anche le modifiche dai selettori colore)
+    const colore = coloriSquadre[difende];
+    if (colore !== l.colore) {
+      l.el.style.background = colore;
+      l.el.style.boxShadow = "0 0 0 1px rgba(0,0,0,.35), 0 0 6px " + colore;
+      l.colore = colore;
+    }
+  });
+  if (!calcio) bannerFuorigioco.style.display = "none";
+}
+(function cicloFuorigioco() {
+  aggiornaLineaFuorigioco();
+  requestAnimationFrame(cicloFuorigioco);
+})();
+
+// Aggiorna la posizione della palla quando cambia la finestra
+window.addEventListener("resize", aggiornaPalloneAttaccato);
+
+</script>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const controlli = document.querySelector(".pannello-controlli");
+  const campo = document.getElementById("campo");
+  const legenda = document.querySelector(".legenda");
+  const info = document.getElementById("info");
+  if (!controlli || !campo) return;
+
+  const gruppi = [...controlli.querySelectorAll(".gruppo-impostazioni")];
+  const sport = controlli.querySelector(".selettore-sport");
+  const layout = document.createElement("main");
+  layout.className = "app-layout";
+  const sinistra = document.createElement("aside");
+  sinistra.className = "pannello-lato pannello-sinistro";
+  sinistra.setAttribute("aria-label", "Impostazioni giocatori e frecce");
+  const centro = document.createElement("section");
+  centro.className = "app-centro";
+  centro.setAttribute("aria-label", "Lavagna di gioco");
+  const destra = document.createElement("aside");
+  destra.className = "pannello-lato pannello-destro";
+  destra.setAttribute("aria-label", "Animazione e colori");
+
+  document.body.insertBefore(layout, controlli);
+  layout.append(sinistra, centro, destra);
+  if (sport) sinistra.appendChild(sport);
+  if (gruppi[0]) sinistra.appendChild(gruppi[0]);
+  if (gruppi[1]) sinistra.appendChild(gruppi[1]);
+  if (gruppi[2]) destra.appendChild(gruppi[2]);
+  if (gruppi[3]) destra.appendChild(gruppi[3]);
+  if (legenda) centro.appendChild(legenda);
+  if (info) centro.appendChild(info);
+  centro.appendChild(campo);
+  controlli.remove();
+
+  gruppi.forEach(gruppo => {
+    gruppo.open = true;
+    gruppo.querySelector("summary")?.addEventListener("click", e => {
+      e.preventDefault();
+      gruppo.open = true;
+    });
+  });
+});
+</script>
+
+
+<script>
+/* Esportazione/importazione completa delle lavagne SportBoard in formato JSON. */
+function datiLavagna() {
+  const giocatori = [...campo.querySelectorAll(".giocatore")].map(g => ({
+    numero: g.dataset.numero || g.textContent,
+    squadra: g.dataset.squadra || (g.classList.contains("avversario") ? "avversario" : "casa"),
+    x: parseFloat(g.style.left) || 0,
+    y: parseFloat(g.style.top) || 0,
+    colore: g.dataset.colorePersonalizzato || ""
+  }));
+  const palla = pallone ? {
+    x: pallone.style.left, y: pallone.style.top,
+    display: pallone.style.display,
+    attaccatoA: palloneAttaccatoA
+  } : null;
+  return {
+    formato: "SportBoard", versione: 1,
+    nome: document.getElementById("nomeLavagna").value.trim() || "Lavagna senza nome",
+    salvatoIl: new Date().toISOString(),
+    sport: document.getElementById("sport").value,
+    giocatori,
+    // I riferimenti DOM (oggetto/destinatario) non sono serializzabili:
+    // salva invece l'indice del giocatore e ricostruiscilo durante l'importazione.
+    frecce: frecce.map(f => {
+      const giocatoriCampo = [...campo.querySelectorAll(".giocatore")];
+      const copia = {...f,
+        oggettoIndex: giocatoriCampo.indexOf(f.oggetto),
+        destinatarioIndex: giocatoriCampo.indexOf(f.destinatario)
+      };
+      delete copia.oggetto;
+      delete copia.destinatario;
+      delete copia.oggettoIndexTemp;
+      return JSON.parse(JSON.stringify(copia));
+    }),
+    rami: JSON.parse(JSON.stringify(rami)),
+    ramoAttivo,
+    coloreFrecce,
+    tipoAzioneFreccia,
+    coloriSquadre: JSON.parse(JSON.stringify(coloriSquadre)),
+    numeri: JSON.parse(JSON.stringify(numeri)),
+    palla,
+    azioneFinale: !!document.getElementById("azioneFinale")?.checked
+  };
+}
+function esportaLavagna() {
+  try {
+    const dati = datiLavagna();
+    const blob = new Blob([JSON.stringify(dati, null, 2)], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const nome = (dati.nome || "lavagna").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+      .replace(/[^a-z0-9_-]+/gi,"_").replace(/^_+|_+$/g,"") || "lavagna";
+    a.href = url; a.download = nome + ".sportboard.json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    document.getElementById("statoLavagna").textContent = "File esportato sul computer.";
+  } catch (e) {
+    document.getElementById("statoLavagna").textContent = "Errore durante il salvataggio.";
+    console.error(e);
+  }
+}
+function importaLavagna(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const stato = document.getElementById("statoLavagna");
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const d = JSON.parse(reader.result);
+      if (!d || d.formato !== "SportBoard" || !Array.isArray(d.giocatori) || !Array.isArray(d.frecce) || !Array.isArray(d.rami)) {
+        throw new Error("Il file non è una lavagna SportBoard valida.");
+      }
+      if (!["Calcio","Basket","Pallavolo"].includes(d.sport)) throw new Error("Sport non riconosciuto.");
+      fermaAnimazione();
+      if (presentazioneAttiva) esciPresentazione();
+      document.getElementById("sport").value = d.sport;
+      cambiaSport();
+      campo.querySelectorAll(".giocatore").forEach(g => g.remove());
+      coloriSquadre = {
+        casa: typeof d.coloriSquadre?.casa === "string" ? d.coloriSquadre.casa : "#ffffff",
+        avversario: typeof d.coloriSquadre?.avversario === "string" ? d.coloriSquadre.avversario : "#e53935"
+      };
+      numeri = {
+        casa: Number(d.numeri?.casa) || 1,
+        avversario: Number(d.numeri?.avversario) || 1
+      };
+      const giocatoriImportati = [];
+      d.giocatori.forEach(g => {
+        if (!g || !["casa","avversario"].includes(g.squadra)) return;
+        const x = Math.max(0, Math.min(100, Number(g.x) || 0));
+        const y = Math.max(0, Math.min(100, Number(g.y) || 0));
+        const nuovo = creaGiocatore(String(g.numero ?? ""), x, y, g.squadra);
+        giocatoriImportati.push(nuovo);
+        if (typeof g.colore === "string" && g.colore) {
+          nuovo.dataset.colorePersonalizzato = g.colore;
+          applicaColore(nuovo, g.colore);
+        }
+      });
+      frecce = d.frecce.map(f => {
+        const copia = {...f};
+        // Supporta i file esportati con il formato corretto e quelli precedenti.
+        copia.oggetto = Number.isInteger(f.oggettoIndex)
+          ? giocatoriImportati[f.oggettoIndex] || null
+          : giocatoriImportati.find(g => g.textContent === String(f.numero)) || null;
+        copia.destinatario = Number.isInteger(f.destinatarioIndex)
+          ? giocatoriImportati[f.destinatarioIndex] || null
+          : null;
+        delete copia.oggettoIndex;
+        delete copia.destinatarioIndex;
+        return copia;
+      });
+      rami = d.rami.length ? d.rami : [{id:"main",nome:"Principale",padre:null,fork:0}];
+      ramoAttivo = rami.some(r => r.id === d.ramoAttivo) ? d.ramoAttivo : rami[0].id;
+      coloreFrecce = typeof d.coloreFrecce === "string" ? d.coloreFrecce : "#ffffff";
+      tipoAzioneFreccia = d.tipoAzioneFreccia || "movimento";
+      document.getElementById("coloreFrecce").value = coloreFrecce;
+      document.getElementById("coloreCasa").value = coloriSquadre.casa;
+      document.getElementById("coloreAvversario").value = coloriSquadre.avversario;
+      document.getElementById("legendaCasa").style.background = coloriSquadre.casa;
+      document.getElementById("legendaAvversario").style.background = coloriSquadre.avversario;
+      document.getElementById("azioneFinale").checked = !!d.azioneFinale;
+      document.getElementById("nomeLavagna").value = d.nome || file.name.replace(/\.sportboard\.json$|\.json$/i,"");
+      if (pallone) pallone.remove();
+      pallone = null; palloneAttaccatoA = null;
+      creaPallone();
+      if (d.palla && pallone) {
+        pallone.style.left = d.palla.x || "50%";
+        pallone.style.top = d.palla.y || "50%";
+        if (d.palla.display) pallone.style.display = d.palla.display;
+      }
+      aggiornaColoriInterfaccia();
+      aggiornaSelettoreRamoAttivo();
+      aggiornaAlbero();
+      aggiornaDisegnoFrecce();
+      aggiornaFantasmiFreccia();
+      aggiornaListaOrdine();
+      selezionato = null;
+      stato.textContent = "Lavagna importata correttamente.";
+    } catch (err) {
+      console.error(err);
+      stato.textContent = "Impossibile importare: " + (err.message || "file non valido");
+    } finally {
+      event.target.value = "";
+    }
+  };
+  reader.onerror = () => { stato.textContent = "Errore nella lettura del file."; event.target.value = ""; };
+  reader.readAsText(file);
+}
+</script>
+
+</body>
+</html>
